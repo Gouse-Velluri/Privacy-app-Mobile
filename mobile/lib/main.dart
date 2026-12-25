@@ -64,6 +64,22 @@ class PrivacyGuardApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,
+      builder: (context, child) {
+        return Stack(
+          children: [
+            Container(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0.7, -0.7),
+                  radius: 1.1,
+                  colors: [Color(0x339D6BFF), Color(0xFF09090D)],
+                ),
+              ),
+            ),
+            if (child != null) child,
+          ],
+        );
+      },
     );
   }
 }

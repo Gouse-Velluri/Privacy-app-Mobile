@@ -1,8 +1,10 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
+/// Frosted Glassmorphism Card used across all 24+ screens
 class PgCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -26,29 +28,61 @@ class _PgCardState extends State<PgCard> {
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppTheme.radiusLg);
     return AnimatedScale(
       scale: _pressed && widget.onTap != null ? 0.98 : 1.0,
       duration: const Duration(milliseconds: 110),
       curve: Curves.easeOut,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+      child: Container(
         decoration: BoxDecoration(
-          gradient: widget.selected ? null : AppColors.darkSurfaceGradient,
-          color: widget.selected ? AppColors.elevatedCard : null,
-          borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-          border: Border.all(
-            color: widget.selected ? AppColors.electricLavender : AppColors.border,
-            width: widget.selected ? 1.5 : 1.0,
-          ),
-          boxShadow: widget.selected ? AppTheme.lavenderGlowShadow(opacity: 0.25) : null,
+          borderRadius: radius,
+          boxShadow: [
+            BoxShadow(
+              color: (widget.selected ? AppColors.electricLavender : Colors.black).withValues(alpha: 0.28),
+              blurRadius: 24,
+              spreadRadius: -4,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppTheme.radiusMd),
-            onHighlightChanged: (v) => setState(() => _pressed = v),
-            onTap: widget.onTap,
-            child: Padding(padding: widget.padding, child: widget.child),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: widget.selected
+                      ? [
+                          AppColors.electricLavender.withValues(alpha: 0.22),
+                          const Color(0xFF171721).withValues(alpha: 0.65),
+                        ]
+                      : [
+                          Colors.white.withValues(alpha: 0.09),
+                          Colors.white.withValues(alpha: 0.03),
+                        ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: radius,
+                border: Border.all(
+                  color: widget.selected
+                      ? AppColors.electricLavender.withValues(alpha: 0.85)
+                      : Colors.white.withValues(alpha: 0.16),
+                  width: widget.selected ? 1.4 : 1.0,
+                ),
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: radius,
+                  onHighlightChanged: (v) => setState(() => _pressed = v),
+                  onTap: widget.onTap,
+                  child: Padding(padding: widget.padding, child: widget.child),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -75,10 +109,20 @@ class PgPrimaryButton extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        gradient: onPressed != null ? AppColors.lavenderGradient : null,
+        gradient: onPressed != null
+            ? LinearGradient(
+                colors: [
+                  AppColors.electricLavender.withValues(alpha: 0.92),
+                  const Color(0xFF7B42F6).withValues(alpha: 0.88),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : null,
         color: onPressed == null ? AppColors.border : null,
         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-        boxShadow: onPressed != null ? AppTheme.lavenderGlowShadow(opacity: 0.35) : null,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
+        boxShadow: onPressed != null ? AppTheme.lavenderGlowShadow(opacity: 0.40) : null,
       ),
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
@@ -104,7 +148,7 @@ class PgPrimaryButton extends StatelessWidget {
                     Icon(icon, size: 18),
                     const SizedBox(width: 8),
                   ],
-                  Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                  Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 ],
               ),
       ),
@@ -126,26 +170,32 @@ class PgSecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        backgroundColor: AppColors.primaryBg,
-        foregroundColor: AppColors.metallicSilver,
-        side: const BorderSide(color: AppColors.metallicSilver, width: 1),
-        minimumSize: const Size.fromHeight(50),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: OutlinedButton(
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            backgroundColor: Colors.white.withValues(alpha: 0.06),
+            foregroundColor: AppColors.primaryText,
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.22), width: 1),
+            minimumSize: const Size.fromHeight(50),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: AppColors.lightLavender),
+                const SizedBox(width: 8),
+              ],
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18, color: AppColors.metallicSilver),
-            const SizedBox(width: 8),
-          ],
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-        ],
       ),
     );
   }
@@ -162,9 +212,9 @@ class PgBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
       ),
       child: Text(
         text,
@@ -227,7 +277,7 @@ class PgShapBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: val,
                 minHeight: 8,
-                backgroundColor: AppColors.secondaryBg,
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
                 valueColor: AlwaysStoppedAnimation<Color>(barColor),
               ),
             ),
@@ -238,7 +288,7 @@ class PgShapBar extends StatelessWidget {
   }
 }
 
-/// 5-Destination Premium Bottom Navigation: Home, Assess, Insights, Actions, Profile
+/// Frosted Glass 5-Destination Bottom Navigation: Home, Assess, Insights, Actions, Profile
 class PgBottomNav extends StatelessWidget {
   final int currentIndex;
   const PgBottomNav({super.key, required this.currentIndex});
@@ -253,62 +303,67 @@ class PgBottomNav extends StatelessWidget {
       (Icons.person_outline, Icons.person_rounded, 'Profile', '/profile'),
     ];
 
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.secondaryBg,
-        border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: List.generate(items.length, (i) {
-              final active = i == currentIndex;
-              final item = items[i];
-              return Expanded(
-                child: InkWell(
-                  onTap: () {
-                    if (!active) context.go(item.$4);
-                  },
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AnimatedScale(
-                        scale: active ? 1.15 : 1.0,
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOut,
-                        child: Icon(
-                          active ? item.$2 : item.$1,
-                          color: active ? AppColors.electricLavender : AppColors.metallicSilver,
-                          size: 23,
-                        ),
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF101016).withValues(alpha: 0.72),
+            border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 0.8)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SizedBox(
+              height: 64,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(items.length, (i) {
+                  final active = i == currentIndex;
+                  final item = items[i];
+                  return Expanded(
+                    child: InkWell(
+                      onTap: () {
+                        if (!active) context.go(item.$4);
+                      },
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedScale(
+                            scale: active ? 1.15 : 1.0,
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeOut,
+                            child: Icon(
+                              active ? item.$2 : item.$1,
+                              color: active ? AppColors.electricLavender : AppColors.metallicSilver,
+                              size: 23,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            item.$3,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                              color: active ? AppColors.lightLavender : AppColors.mutedSilver,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: active ? 18 : 0,
+                            height: 2.5,
+                            decoration: BoxDecoration(
+                              color: AppColors.electricLavender,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.$3,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                          color: active ? AppColors.lightLavender : AppColors.mutedSilver,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: active ? 18 : 0,
-                        height: 2.5,
-                        decoration: BoxDecoration(
-                          color: AppColors.electricLavender,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),
