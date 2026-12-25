@@ -89,10 +89,14 @@ def create_app(config_class=None):
     @app.get("/download/apk")
     def download_apk():
         from flask import send_file
-        apk_path = os.path.abspath(
-            os.path.join(app.root_path, "..", "mobile", "build", "app", "outputs", "flutter-apk", "app-release.apk")
-        )
-        if not os.path.exists(apk_path):
+        candidates = [
+            os.path.join(app.static_folder, "downloads", "PrivacyGuardAI.apk"),
+            os.path.abspath(
+                os.path.join(app.root_path, "..", "mobile", "build", "app", "outputs", "flutter-apk", "app-release.apk")
+            ),
+        ]
+        apk_path = next((p for p in candidates if os.path.exists(p)), None)
+        if not apk_path:
             return jsonify({"error": "Android APK has not been built yet."}), 404
         return send_file(
             apk_path,

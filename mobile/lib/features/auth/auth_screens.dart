@@ -44,16 +44,41 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       backgroundColor: AppColors.primaryBg,
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSplashLogo(reducedMotion: motion.isReduced),
-              const SizedBox(height: 32),
-              const SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.electricLavender),
+              const SizedBox(height: 36),
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 1650),
+                curve: Curves.easeOutCubic,
+                builder: (context, val, _) {
+                  final pct = (val * 100).round();
+                  return Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: val,
+                          minHeight: 7,
+                          backgroundColor: AppColors.cardBg,
+                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.electricLavender),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Initializing PrivacyGuard AI... $pct%',
+                        style: const TextStyle(
+                          color: AppColors.lightLavender,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
