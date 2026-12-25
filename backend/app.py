@@ -203,8 +203,17 @@ def create_app(config_class=None):
         return jsonify({"error": "Internal server error."}), 500
 
     with app.app_context():
-        db.create_all()
-        seed_database()
+        if db.engine.dialect.name == "postgresql":
+            with db.engine.begin() as conn:
+                conn.execute(text("SELECT pg_advisory_lock(892026)"))
+                try:
+                    db.create_all()
+                    seed_database()
+                finally:
+                    conn.execute(text("SELECT pg_advisory_unlock(892026)"))
+        else:
+            db.create_all()
+            seed_database()
 
     return app
 
