@@ -177,7 +177,7 @@ def train_and_evaluate_all(
             param_grid=param_grid,
             cv=cv,
             scoring="roc_auc",
-            n_jobs=-1,
+            n_jobs=1,
             refit=True,
         )
         search.fit(X_train, y_train)

@@ -88,7 +88,12 @@ def create_app(config_class=None):
 
     @app.get("/download/apk")
     def download_apk():
-        from flask import send_file
+        from flask import redirect, send_file
+        if os.environ.get("FLASK_ENV") == "production":
+            return redirect(
+                "https://github.com/Gouse-Velluri/Privacy-app-Mobile/raw/main/backend/static/downloads/PrivacyGuardAI.apk",
+                code=302,
+            )
         candidates = [
             os.path.join(app.static_folder, "downloads", "PrivacyGuardAI.apk"),
             os.path.abspath(
