@@ -236,7 +236,7 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
       await loadHistory();
       return pred;
     } catch (e) {
-      state = state.copyWith(loading: false, error: 'Prediction failed. Ensure consent is granted and all items are answered.');
+      state = state.copyWith(loading: false, error: ApiErrorMapper.friendlyMessage(e));
       return null;
     }
   }

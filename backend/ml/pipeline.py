@@ -163,7 +163,7 @@ def train_and_evaluate_all(
         X, y, test_size=0.20, stratify=y, random_state=seed
     )
 
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
+    cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=seed)
     results = {}
     best_algo = None
     best_score = -1.0

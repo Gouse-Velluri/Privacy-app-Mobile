@@ -23,5 +23,5 @@ RUN mkdir -p /app/backend/ml_artifacts /app/backend/uploads
 
 EXPOSE 8080
 
-# Initialize DB schema & seed once, then launch Gunicorn on hosting platform's assigned $PORT
-CMD ["sh", "-c", "python -c 'from backend.app import create_app; create_app()' && exec gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 2 --threads 4 --timeout 120 --access-logfile - --error-logfile - backend.wsgi:app"]
+# Initialize DB schema, seed, and ensure active ML model exists once before launching Gunicorn
+CMD ["sh", "-c", "python -c 'from backend.app import create_app; from backend.ml.service import ensure_models_trained; app = create_app(); app.app_context().push(); ensure_models_trained(app.config[\"MODEL_STORAGE_DIR\"])' && exec gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile - backend.wsgi:app"]
