@@ -198,10 +198,10 @@ class _AnimatedSplashLogoState extends State<AnimatedSplashLogo> with SingleTick
           scale: Tween<double>(begin: 0.78, end: 1.0).animate(scale),
           child: FadeTransition(
             opacity: fade,
-            child: AnimatedShield(size: 140, animate: !widget.reducedMotion),
+            child: AnimatedHeroLogo(size: 168, animate: !widget.reducedMotion),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         FadeTransition(
           opacity: fade,
           child: const Text(
@@ -223,6 +223,84 @@ class _AnimatedSplashLogoState extends State<AnimatedSplashLogo> with SingleTick
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Floating, breathing animation wrapper around the uploaded PrivacyGuard Hero Logo
+class AnimatedHeroLogo extends StatefulWidget {
+  final double size;
+  final bool animate;
+
+  const AnimatedHeroLogo({super.key, this.size = 160, this.animate = true});
+
+  @override
+  State<AnimatedHeroLogo> createState() => _AnimatedHeroLogoState();
+}
+
+class _AnimatedHeroLogoState extends State<AnimatedHeroLogo> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+    if (widget.animate) _ctrl.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedHeroLogo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    } else if (!widget.animate && _ctrl.isAnimating) {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, child) {
+          final t = widget.animate ? _ctrl.value : 0.25;
+          final dy = widget.animate ? math.sin(t * 2 * math.pi) * 6.0 : 0.0;
+          final pulse = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+          return Transform.translate(
+            offset: Offset(0, dy),
+            child: Container(
+              width: widget.size,
+              height: widget.size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.electricLavender.withValues(alpha: 0.20 + 0.16 * pulse),
+                    blurRadius: 28,
+                    spreadRadius: 2,
+                  ),
+                ],
+              ),
+              child: child,
+            ),
+          );
+        },
+        child: ClipOval(
+          child: Image.asset(
+            'assets/images/privacyguard_hero.png',
+            width: widget.size,
+            height: widget.size,
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
     );
   }
 }

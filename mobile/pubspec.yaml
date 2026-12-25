@@ -32,3 +32,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/animations/privacyguard_logo.gif
+    - assets/animations/privacyguard_hero.gif
+    - assets/images/privacyguard_hero.png

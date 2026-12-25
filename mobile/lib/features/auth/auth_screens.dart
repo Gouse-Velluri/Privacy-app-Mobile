@@ -192,9 +192,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const SizedBox(height: 20),
+              Center(child: AnimatedHeroLogo(size: 120, animate: !effectiveMotionConfig(context, ref).isReduced)),
               const SizedBox(height: 24),
-              Center(child: Image.asset('assets/animations/privacyguard_logo.gif', height: 84)),
-              const SizedBox(height: 32),
               Text('Welcome Back', style: Theme.of(context).textTheme.headlineLarge),
               const SizedBox(height: 6),
               const Text('Sign in to access your privacy assessments & SHAP insights.'),
