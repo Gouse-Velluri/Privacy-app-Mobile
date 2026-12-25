@@ -41,15 +41,78 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Widget build(BuildContext context) {
     final motion = effectiveMotionConfig(context, ref);
     return Scaffold(
-      backgroundColor: AppColors.primaryBg,
-      body: Center(
+      backgroundColor: const Color(0xFF09090D),
+      body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              AnimatedSplashLogo(reducedMotion: motion.isReduced),
-              const SizedBox(height: 36),
+              // Stitch Top Pill: "• AI Privacy Assistant"
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF171721),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: const Color(0xFF433E57)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircleAvatar(radius: 4, backgroundColor: Color(0xFFFF4D9D)),
+                    SizedBox(width: 8),
+                    Text(
+                      'AI Privacy Assistant',
+                      style: TextStyle(color: Color(0xFFB4ADC7), fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Stitch Center 3D Hero Card + Brand
+              Column(
+                children: [
+                  Container(
+                    width: 220,
+                    height: 220,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF20202E), Color(0xFF101016)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: const Color(0xFF433E57)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF9D6BFF).withValues(alpha: 0.32),
+                          blurRadius: 36,
+                          spreadRadius: -4,
+                        ),
+                      ],
+                    ),
+                    child: AnimatedHeroLogo(size: 185, animate: !motion.isReduced),
+                  ),
+                  const SizedBox(height: 26),
+                  const Text(
+                    'PrivacyGuard AI',
+                    style: TextStyle(
+                      color: Color(0xFFF8F7FC),
+                      fontSize: 28,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Understand Your Privacy. Take Control.',
+                    style: TextStyle(color: Color(0xFFB4ADC7), fontSize: 14),
+                  ),
+                ],
+              ),
+
+              // Stitch Bottom 0% -> 100% Progress + Continue
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0.0, end: 1.0),
                 duration: const Duration(milliseconds: 1650),
@@ -62,19 +125,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         borderRadius: BorderRadius.circular(8),
                         child: LinearProgressIndicator(
                           value: val,
-                          minHeight: 7,
-                          backgroundColor: AppColors.cardBg,
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.electricLavender),
+                          minHeight: 6,
+                          backgroundColor: const Color(0xFF171721),
+                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF9D6BFF)),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Text(
-                        'Initializing PrivacyGuard AI... $pct%',
-                        style: const TextStyle(
-                          color: AppColors.lightLavender,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        'Initializing Assistant • $pct%',
+                        style: const TextStyle(color: Color(0xFFB4ADC7), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   );

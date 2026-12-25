@@ -39,28 +39,62 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     final totalRecs = flow.recommendations.length;
     final actionPct = totalRecs > 0 ? completedRecs / totalRecs : 0.0;
 
+    final initials = name.trim().isNotEmpty
+        ? name.trim().split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase()
+        : 'PG';
+
     return Scaffold(
-      appBar: AppBar(
-        title: BrandIntroAnimation(reducedMotion: motion.isReduced),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.person_outline, color: AppColors.metallicSilver),
-            onPressed: () => context.go('/profile'),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        color: AppColors.electricLavender,
-        backgroundColor: AppColors.cardBg,
-        onRefresh: _refresh,
-        child: ListView(
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text('Hello, $name', style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 4),
-            const Text('Evaluate your mobile privacy posture with Explainable AI.'),
-            const SizedBox(height: 20),
+      backgroundColor: const Color(0xFF09090D),
+      body: SafeArea(
+        child: RefreshIndicator(
+          color: AppColors.electricLavender,
+          backgroundColor: AppColors.cardBg,
+          onRefresh: _refresh,
+          child: ListView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.all(20),
+            children: [
+              // Stitch Header: Avatar + Greeting + Notification Bell
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3F008E),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF9D6BFF).withValues(alpha: 0.6)),
+                        ),
+                        child: Text(initials,
+                            style: const TextStyle(color: Color(0xFFEADDFF), fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Good day!', style: TextStyle(color: Color(0xFFB4ADC7), fontSize: 12)),
+                          Text(name,
+                              style: const TextStyle(
+                                  color: Color(0xFFF8F7FC), fontSize: 17, fontWeight: FontWeight.w700)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    onPressed: () => context.push('/settings/notifications'),
+                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFFF8F7FC)),
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFF171721),
+                      side: const BorderSide(color: Color(0xFF433E57)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
             PgCard(
               selected: true,
               child: Column(
@@ -171,6 +205,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
             ),
           ],
         ),
+      ),
       ),
       bottomNavigationBar: const PgBottomNav(currentIndex: 0),
     );
