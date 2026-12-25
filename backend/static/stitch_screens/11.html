@@ -3,42 +3,45 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PrivacyGuard AI — Prediction Result</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-  <script id="tailwind-config" data-stitch-original-src="85bd149c81d53d2d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+  <script id="tailwind-config" data-stitch-original-src="44c9269d13393682===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        'surface': '#09090D',
-        'surface-container-low': '#101016',
-        'surface-container': '#171721',
-        'surface-container-high': '#20202E',
-        'surface-container-highest': '#29293A',
-        'on-surface': '#F8F7FC',
-        'on-surface-variant': '#B4ADC7',
-        'outline': '#2D293B',
-        'outline-variant': '#433E57',
-        'primary': '#9D6BFF',
-        'on-primary': '#140033',
-        'primary-container': '#3F008E',
-        'on-primary-container': '#EADDFF',
-        'secondary': '#FF4D9D',
-        'on-secondary': '#1A000D',
-        'secondary-container': '#3E001F',
-        'on-secondary-container': '#FFD9E3',
-        'success': '#22C58B',
-        'on-success': '#002113',
-        'success-container': '#003824',
-        'on-success-container': '#6BFCBD',
-        'warning': '#F5B942',
-        'on-warning': '#271900',
-        'warning-container': '#422D00',
-        'on-warning-container': '#FFDEA8',
-        'danger': '#F05B67',
-        'on-danger': '#40000A',
-        'danger-container': '#680017',
-        'on-danger-container': '#FFDADA',
+        'surface': '#FDF7FF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F1FF',
+        'surface-container': '#F2EAFF',
+        'surface-container-high': '#EDE4FF',
+        'surface-container-highest': '#E8DEFE',
+        'on-surface': '#1D182F',
+        'on-surface-variant': '#4A4455',
+        'outline': '#7B7487',
+        'outline-variant': '#CCC3D8',
+        'primary': '#630ED4',
+        'primary-deep': '#4E06B0',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#7C3AED',
+        'on-primary-container': '#EDE0FF',
+        'secondary': '#B6005A',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DF1A72',
+        'on-secondary-container': '#FFFBFF',
+        'success': '#006C4A',
+        'on-success': '#FFFFFF',
+        'success-container': '#88F8C4',
+        'on-success-container': '#002114',
+        'warning': '#9B4500',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDBCA',
+        'on-warning-container': '#331200',
+        'danger': '#BF0715',
+        'on-danger': '#FFFFFF',
+        'danger-container': '#FFDAD6',
+        'danger-deep': '#FFB4AB',
+        'on-danger-container': '#410002',
       },
       borderRadius: {
         'sm': '8px',
@@ -110,10 +113,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 <body class="bg-surface text-on-surface font-body antialiased">
   <div class="min-h-screen w-full max-w-[390px] mx-auto bg-surface flex flex-col px-gutter-lg pt-10 pb-8 gap-gutter-lg">
     <header class="flex items-center justify-between">
-      <a href="06.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Home" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container border border-outline text-on-surface hover:border-primary/60">
+      <a href="06.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Home" class="inline-flex items-center justify-center w-11 h-11 rounded bg-gradient-to-b from-surface-container-lowest to-surface-container border border-outline-variant text-on-surface shadow-[0_4px_0_#CCC3D8,0_6px_12px_rgba(29,24,47,0.10),inset_0_1px_1px_rgba(255,255,255,0.95)] hover:border-primary/60 active:translate-y-[2px]">
         <span class="material-symbols-outlined text-[20px]">arrow_back</span>
       </a>
-      <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container border border-outline">
+      <span class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-outline-variant shadow-[0_4px_12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)]">
         <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary">Demo Preview</span>
       </span>
     </header>
@@ -126,9 +129,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </p>
       </div>
 
-      <!-- Dimensional Circular Result Gauge -->
-      <article class="rounded-xl bg-surface-container/90 backdrop-blur-xl border border-outline p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
-        <div class="relative w-40 h-40 flex items-center justify-center">
+      <!-- Dimensional 3D Circular Result Gauge -->
+      <article class="rounded-xl bg-gradient-to-b from-surface-container-lowest/95 to-surface-container-low/95 backdrop-blur-xl border border-outline-variant/80 shadow-[0_20px_44px_-10px_rgba(0,0,0,0.95),0_0_32px_-8px_rgba(157,107,255,0.22),inset_0_1px_0_rgba(255,255,255,0.16)] p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+        <div class="relative w-44 h-44 rounded-full bg-surface-container-low border border-outline-variant/60 shadow-[inset_0_6px_18px_rgba(0,0,0,0.92),0_0_36px_rgba(157,107,255,0.24)] flex items-center justify-center">
           <svg class="w-40 h-40 -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="50" fill="none" stroke="#20202E" stroke-width="10"></circle>
             <circle cx="60" cy="60" r="50" fill="none" stroke="url(#grad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="72"></circle>
@@ -146,7 +149,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <div class="flex flex-col gap-gutter-xs">
-          <span class="self-center px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container">
+          <span class="self-center px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shadow-[0_4px_12px_rgba(34,197,139,0.2),inset_0_1px_0_rgba(255,255,255,0.18)]">
             <span data-design-text-token="label-md" class="font-label text-label-md">Proactive Protection Behaviour</span>
           </span>
           <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty mt-1">
@@ -156,7 +159,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </article>
 
       <!-- Class Probabilities -->
-      <article class="rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+      <article class="rounded-lg bg-gradient-to-b from-surface-container-high/85 to-surface-container/95 border border-outline-variant/80 shadow-[0_16px_34px_-8px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.14)] p-gutter-lg flex flex-col gap-gutter-md">
         <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Class Probabilities (Model Estimates)</h2>
 
         <div class="flex flex-col gap-gutter-sm">
@@ -165,8 +168,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Proactive Protection</span>
               <span data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">77%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-              <div class="w-[77%] h-full rounded-full bg-secondary"></div>
+            <div class="w-full h-3 rounded-full bg-surface-container-low border border-outline shadow-[inset_0_3px_6px_rgba(0,0,0,0.88)] overflow-hidden">
+              <div class="w-[77%] h-full rounded-full bg-gradient-to-r from-primary to-secondary shadow-[0_0_12px_rgba(255,77,157,0.5),inset_0_1px_1px_rgba(255,255,255,0.45)]"></div>
             </div>
           </div>
 
@@ -175,8 +178,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Moderate / Selective</span>
               <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">18%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-              <div class="w-[18%] h-full rounded-full bg-primary"></div>
+            <div class="w-full h-3 rounded-full bg-surface-container-low border border-outline shadow-[inset_0_3px_6px_rgba(0,0,0,0.88)] overflow-hidden">
+              <div class="w-[18%] h-full rounded-full bg-primary shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></div>
             </div>
           </div>
 
@@ -185,8 +188,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Low Protection</span>
               <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface-variant tabular-nums">5%</span>
             </div>
-            <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
-              <div class="w-[5%] h-full rounded-full bg-warning"></div>
+            <div class="w-full h-3 rounded-full bg-surface-container-low border border-outline shadow-[inset_0_3px_6px_rgba(0,0,0,0.88)] overflow-hidden">
+              <div class="w-[5%] h-full rounded-full bg-warning shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]"></div>
             </div>
           </div>
         </div>
@@ -194,11 +197,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       <!-- CTAs -->
       <div class="flex flex-col gap-gutter-sm">
-        <a href="12.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-primary text-on-primary border border-primary/40 shadow-lg shadow-primary/20 hover:brightness-110">
+        <a href="12.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-gradient-to-b from-primary to-primary-deep text-on-primary border border-primary/50 shadow-[0_5px_0_#3F008E,0_12px_24px_rgba(99,14,212,0.28),inset_0_1px_1px_rgba(255,255,255,0.45)] transition-all hover:brightness-110 active:translate-y-[3px] active:shadow-[0_2px_0_#3F008E]">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">insights</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">Explore AI Explanation</span>
         </a>
-        <a href="13.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-surface-container-high text-on-surface border border-outline hover:border-secondary/60">
+        <a href="13.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-gradient-to-b from-surface-container-lowest to-surface-container text-on-surface border border-outline-variant shadow-[0_4px_0_#CCC3D8,0_8px_16px_rgba(29,24,47,0.10),inset_0_1px_1px_rgba(255,255,255,0.95)] transition-all hover:border-secondary/60 active:translate-y-[2px]">
           <span class="material-symbols-outlined text-[20px]" aria-hidden="true">checklist_rtl</span>
           <span data-design-text-token="label-lg" class="font-label text-label-lg">View Recommendations</span>
         </a>
