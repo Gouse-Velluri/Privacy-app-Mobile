@@ -4,6 +4,49 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
+/// Staggered Enterprise Entrance Animation (fade + subtle upward glide)
+class PgStaggerIn extends StatefulWidget {
+  final Widget child;
+  final int index;
+
+  const PgStaggerIn({super.key, required this.child, this.index = 0});
+
+  @override
+  State<PgStaggerIn> createState() => _PgStaggerInState();
+}
+
+class _PgStaggerInState extends State<PgStaggerIn> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _fade;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
+    _slide = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(_fade);
+    final delay = Duration(milliseconds: (widget.index * 65).clamp(0, 390));
+    Future.delayed(delay, () {
+      if (mounted) _ctrl.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _fade,
+      child: SlideTransition(position: _slide, child: widget.child),
+    );
+  }
+}
+
 /// Light Frosted Glassmorphism Card (Sky Blue + Royal Blue + Lemon Yellow)
 class PgCard extends StatefulWidget {
   final Widget child;

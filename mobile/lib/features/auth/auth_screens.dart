@@ -369,37 +369,62 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+    final motion = effectiveMotionConfig(context, ref);
     return Scaffold(
       appBar: AppBar(title: const Text('Create Account')),
       body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Display Name')),
-            const SizedBox(height: 16),
-            TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _passCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+            PgStaggerIn(
+              index: 0,
+              child: AnimatedHeroLogo(size: 110, animate: !motion.isReduced),
             ),
-            if (auth.error != null) ...[
-              const SizedBox(height: 12),
-              Text(auth.error!, style: const TextStyle(color: AppColors.error)),
-            ],
-            const SizedBox(height: 24),
-            PgPrimaryButton(
-              label: 'Register & Review Consent',
-              loading: auth.loading,
-              onPressed: () async {
-                final ok = await ref.read(authProvider.notifier).register(
-                      email: _emailCtrl.text.trim(),
-                      password: _passCtrl.text,
-                      displayName: _nameCtrl.text.trim(),
-                    );
-                if (ok && context.mounted) context.go('/consent');
-              },
+            const SizedBox(height: 16),
+            PgStaggerIn(
+              index: 1,
+              child: PgCard(
+                child: Column(
+                  children: [
+                    TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Display Name')),
+                    const SizedBox(height: 16),
+                    TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _passCtrl,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+                    ),
+                    if (auth.error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(auth.error!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
+                    ],
+                    const SizedBox(height: 22),
+                    PgPrimaryButton(
+                      label: 'Register & Review Consent',
+                      loading: auth.loading,
+                      onPressed: () async {
+                        final ok = await ref.read(authProvider.notifier).register(
+                              email: _emailCtrl.text.trim(),
+                              password: _passCtrl.text,
+                              displayName: _nameCtrl.text.trim(),
+                            );
+                        if (ok && context.mounted) context.go('/consent');
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            PgStaggerIn(
+              index: 2,
+              child: PgSecondaryButton(
+                label: 'Already have an account? Sign In',
+                icon: Icons.login_rounded,
+                onPressed: () => context.go('/login'),
+              ),
             ),
           ],
         ),

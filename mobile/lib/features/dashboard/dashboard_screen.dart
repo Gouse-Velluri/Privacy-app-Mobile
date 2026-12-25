@@ -94,43 +94,46 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 ],
               ),
               const SizedBox(height: 20),
-            PgCard(
-              selected: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              PgStaggerIn(
+                index: 0,
+                child: PgCard(
+                  selected: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const PgBadge(text: 'PMT + APP CONTEXT AI'),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Start New Privacy Assessment',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const PgBadge(text: 'PMT + APP CONTEXT AI'),
+                                const SizedBox(height: 10),
+                                const Text(
+                                  'Start New Privacy Assessment',
+                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Predict privacy-protection behavior and inspect exact SHAP feature drivers.',
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Predict privacy-protection behavior and inspect exact SHAP feature drivers.',
-                            ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 10),
+                          AnimatedShield(size: 72, animate: motion.allowContinuousFloat),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      AnimatedShield(size: 72, animate: motion.allowContinuousFloat),
+                      const SizedBox(height: 16),
+                      PgPrimaryButton(
+                        label: 'Begin Assessment',
+                        icon: Icons.play_arrow_rounded,
+                        onPressed: () => context.push('/assessment/intro'),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  PgPrimaryButton(
-                    label: 'Begin Assessment',
-                    icon: Icons.play_arrow_rounded,
-                    onPressed: () => context.push('/assessment/intro'),
-                  ),
-                ],
+                ),
               ),
-            ),
             const SizedBox(height: 16),
             Row(
               children: [

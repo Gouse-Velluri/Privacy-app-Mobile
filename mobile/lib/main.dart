@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -65,25 +66,86 @@ class PrivacyGuardApp extends StatelessWidget {
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,
       builder: (context, child) {
-        return Stack(
-          children: [
-            Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFE0F2FE), // Sky Blue
-                    Color(0xFFF0F9FF), // Light Sky
-                    Color(0xFFFEF9C3), // Soft Lemon Yellow glow
-                  ],
-                ),
-              ),
-            ),
-            if (child != null) child,
-          ],
-        );
+        return _EnterpriseGlassBackdrop(child: child);
       },
+    );
+  }
+}
+
+class _EnterpriseGlassBackdrop extends StatefulWidget {
+  final Widget? child;
+  const _EnterpriseGlassBackdrop({this.child});
+
+  @override
+  State<_EnterpriseGlassBackdrop> createState() => _EnterpriseGlassBackdropState();
+}
+
+class _EnterpriseGlassBackdropState extends State<_EnterpriseGlassBackdrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFE0F2FE), Color(0xFFF0F9FF), Color(0xFFFEF9C3)],
+            ),
+          ),
+        ),
+        RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (context, _) {
+              final t = _ctrl.value * 2 * math.pi;
+              return Stack(
+                children: [
+                  Positioned(
+                    top: -60 + math.sin(t) * 24,
+                    right: -40 + math.cos(t) * 20,
+                    child: Container(
+                      width: 240,
+                      height: 240,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.25),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -50 + math.cos(t) * 22,
+                    left: -40 + math.sin(t) * 22,
+                    child: Container(
+                      width: 260,
+                      height: 260,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFFFACC15).withValues(alpha: 0.24),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        if (widget.child != null) widget.child!,
+      ],
     );
   }
 }
