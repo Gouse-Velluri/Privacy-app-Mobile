@@ -1,0 +1,8 @@
+mobile/
+.git/
+.pytest_cache/
+**/__pycache__/
+*.pyc
+backend/privacyguard.db
+backend/uploads/
+.env

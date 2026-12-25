@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h3 class="mb-3">Users & <span class="text-lavender">Consent Management</span></h3>
+<div class="pg-card p-3">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle">
+      <thead><tr><th>Email</th><th>Role</th><th>Assessment Consent</th><th>ML Consent</th><th>Research Share</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        {% set c = consents.get(u.id) %}
+        <tr>
+          <td>{{ u.email }}</td>
+          <td><span class="badge bg-secondary">{{ u.role }}</span></td>
+          <td>{{ 'Granted' if c and c.assessment_collection_consented else 'No' }}</td>
+          <td>{{ 'Granted' if c and c.ml_processing_consented else 'No' }}</td>
+          <td>{{ 'Yes' if c and c.research_anonymized_sharing else 'No' }}</td>
+          <td>
+            {% if u.id != current_user.id %}
+            <form method="post" action="{{ url_for('admin.delete_user', user_id=u.id) }}" onsubmit="return confirm('Delete user and all data?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,330 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/motion/motion_config.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/pg_widgets.dart';
+import '../providers/app_providers.dart';
+
+/// 22. Notification Settings Screen
+class NotificationSettingsScreen extends ConsumerStatefulWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationSettingsScreen> createState() => _NotificationSettingsScreenState();
+}
+
+class _NotificationSettingsScreenState extends ConsumerState<NotificationSettingsScreen> {
+  bool _weekly = false;
+  bool _nudges = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notification Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          SwitchListTile(
+            title: const Text('Weekly Privacy Review Reminder'),
+            subtitle: const Text('Requires explicit push notification consent.'),
+            value: _weekly,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) async {
+              try {
+                await ref.read(apiClientProvider).dio.patch('/auth/me', data: {
+                  'notifications': {'weekly_reminder_enabled': v}
+                });
+                setState(() => _weekly = v);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enable Push Notification Consent in Consent Management first.')),
+                  );
+                }
+              }
+            },
+          ),
+          SwitchListTile(
+            title: const Text('Recommendation Nudges'),
+            value: _nudges,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) async {
+              await ref.read(apiClientProvider).dio.patch('/auth/me', data: {
+                'notifications': {'recommendation_nudges_enabled': v}
+              });
+              setState(() => _nudges = v);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 23. User Profile Screen (+ 28. Logout trigger)
+class UserProfileScreen extends ConsumerWidget {
+  const UserProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authProvider).user;
+    final motionMode = ref.watch(motionModeProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile & Settings')),
+      body: ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: [
+          PgCard(
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.electricLavender,
+                child: Icon(Icons.person, color: Colors.white),
+              ),
+              title: Text(user?['display_name'] ?? 'User', style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(user?['email'] ?? ''),
+            ),
+          ),
+          const SizedBox(height: 16),
+          PgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Animation Performance Mode', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.lightLavender)),
+                const SizedBox(height: 8),
+                SegmentedButton<MotionPerformanceMode>(
+                  segments: const [
+                    ButtonSegment(value: MotionPerformanceMode.high, label: Text('High')),
+                    ButtonSegment(value: MotionPerformanceMode.balanced, label: Text('Balanced')),
+                    ButtonSegment(value: MotionPerformanceMode.powerSaving, label: Text('Saver')),
+                  ],
+                  selected: {motionMode},
+                  onSelectionChanged: (s) => ref.read(motionModeProvider.notifier).setMode(s.first),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.verified_user_outlined, color: AppColors.lightLavender),
+            title: const Text('Consent Management'),
+            onTap: () => context.push('/settings/consent'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined, color: AppColors.lightLavender),
+            title: const Text('Notification Settings'),
+            onTap: () => context.push('/settings/notifications'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_forever_outlined, color: AppColors.error),
+            title: const Text('Data Export & Account Deletion'),
+            onTap: () => context.push('/settings/deletion'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.help_outline, color: AppColors.metallicSilver),
+            title: const Text('Help & Support'),
+            onTap: () => context.push('/settings/help'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline, color: AppColors.metallicSilver),
+            title: const Text('About PrivacyGuard AI'),
+            onTap: () => context.push('/settings/about'),
+          ),
+          const SizedBox(height: 24),
+          PgSecondaryButton(
+            label: 'Logout',
+            icon: Icons.logout,
+            onPressed: () async {
+              await ref.read(authProvider.notifier).logout();
+              if (context.mounted) context.go('/login');
+            },
+          ),
+        ],
+      ),
+      bottomNavigationBar: const PgBottomNav(currentIndex: 4),
+    );
+  }
+}
+
+/// 24. Consent Management Screen
+class ConsentManagementScreen extends ConsumerWidget {
+  const ConsentManagementScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final consent = ref.watch(authProvider).consent ?? {};
+    bool assessment = consent['assessment_collection_consented'] == true;
+    bool ml = consent['ml_processing_consented'] == true;
+    bool research = consent['research_anonymized_sharing'] == true;
+    bool push = consent['push_notifications_consented'] == true;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Consent Management')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          SwitchListTile(
+            title: const Text('Assessment Collection'),
+            value: assessment,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => ref.read(authProvider.notifier).updateConsent(
+                  assessmentConsented: v,
+                  mlConsented: ml,
+                  researchSharing: research,
+                  pushConsented: push,
+                ),
+          ),
+          SwitchListTile(
+            title: const Text('ML Processing & SHAP'),
+            value: ml,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => ref.read(authProvider.notifier).updateConsent(
+                  assessmentConsented: assessment,
+                  mlConsented: v,
+                  researchSharing: research,
+                  pushConsented: push,
+                ),
+          ),
+          SwitchListTile(
+            title: const Text('Anonymized Research Sharing'),
+            value: research,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => ref.read(authProvider.notifier).updateConsent(
+                  assessmentConsented: assessment,
+                  mlConsented: ml,
+                  researchSharing: v,
+                  pushConsented: push,
+                ),
+          ),
+          SwitchListTile(
+            title: const Text('Push Notifications'),
+            value: push,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => ref.read(authProvider.notifier).updateConsent(
+                  assessmentConsented: assessment,
+                  mlConsented: ml,
+                  researchSharing: research,
+                  pushConsented: v,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 25. Account Deletion & Data Export Screen
+class AccountDeletionScreen extends ConsumerWidget {
+  const AccountDeletionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Data Export & Deletion')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            PgCard(
+              child: const Text(
+                'You have full control over your research data. Export a JSON copy of your profile, '
+                'assessments, predictions, and consent records, or permanently delete your account.',
+              ),
+            ),
+            const SizedBox(height: 20),
+            PgSecondaryButton(
+              label: 'Export My Data (JSON)',
+              icon: Icons.download_outlined,
+              onPressed: () async {
+                final res = await ref.read(apiClientProvider).dio.post('/privacy/export');
+                if (context.mounted) {
+                  showDialog(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Exported Data Preview'),
+                      content: SingleChildScrollView(child: Text(const JsonEncoder.withIndent('  ').convert(res.data))),
+                      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+                    ),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(50),
+              ),
+              onPressed: () async {
+                await ref.read(apiClientProvider).dio.delete('/privacy/account');
+                await ref.read(authProvider.notifier).logout();
+                if (context.mounted) context.go('/login');
+              },
+              child: const Text('Permanently Delete My Account'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 26. Help & Support Screen
+class HelpSupportScreen extends StatelessWidget {
+  const HelpSupportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Help & Support')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: const [
+          PgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Frequently Asked Questions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.lightLavender)),
+                SizedBox(height: 10),
+                Text('Q: Does PrivacyGuard AI scan my other apps?\nA: No. All app-context factors are entered manually by you.\n'),
+                Text('Q: Are SHAP values causal proof?\nA: No. SHAP explains how the ML model weighted your inputs relative to its training baseline.'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 27. About Application Screen
+class AboutAppScreen extends StatelessWidget {
+  const AboutAppScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('About PrivacyGuard AI')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Image.asset('assets/animations/privacyguard_logo.gif', height: 90),
+            const SizedBox(height: 16),
+            const Text('PrivacyGuard AI v1.0.0', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text(
+              'Built on empirical research: "Predicting Users\' Privacy Protection Behavior in Mobile Applications: '
+              'An Empirical Study Using Machine Learning and Explainable AI."',
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

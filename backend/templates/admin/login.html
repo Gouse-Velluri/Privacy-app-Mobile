@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 85vh;">
+  <div class="col-md-5 col-lg-4">
+    <div class="pg-card p-4">
+      <div class="text-center mb-4">
+        <img src="{{ url_for('static', filename='img/privacyguard_logo.gif') }}" alt="PrivacyGuard AI" class="img-fluid rounded mb-2" style="max-height: 72px;">
+        <h5 class="text-silver mt-2">Researcher & Admin Portal</h5>
+      </div>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label text-silver">Email</label>
+          <input type="email" name="email" class="form-control bg-dark text-light border-secondary" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-silver">Password</label>
+          <input type="password" name="password" class="form-control bg-dark text-light border-secondary" required>
+        </div>
+        <button type="submit" class="btn pg-btn-primary w-100 py-2">Sign In</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

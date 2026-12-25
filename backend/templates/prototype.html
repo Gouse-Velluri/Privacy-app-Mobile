@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PrivacyGuard AI — 24-Screen Interactive Mobile UI</title>
+  <style>
+    :root {
+      --bg: #050507;
+      --panel: #15151C;
+      --elevated: #1D1D26;
+      --lavender: #A855F7;
+      --lavender-light: #C084FC;
+      --silver: #C0C0C0;
+      --muted: #92929D;
+      --border: #30303A;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 300px;
+      background: #09090D;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .brand img { height: 38px; border-radius: 8px; }
+    .admin-btn {
+      display: block;
+      text-align: center;
+      padding: 10px;
+      margin-bottom: 14px;
+      border-radius: 10px;
+      background: rgba(168, 85, 247, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      color: var(--lavender-light);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .screen-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .screen-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid transparent;
+      color: var(--silver);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .screen-item:hover { border-color: var(--border); background: var(--elevated); }
+    .screen-item.active {
+      border-color: var(--lavender);
+      background: rgba(168, 85, 247, 0.15);
+      color: #fff;
+      font-weight: 600;
+    }
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 35%, rgba(168,85,247,0.12), transparent 60%);
+    }
+    .phone-frame {
+      width: 406px;
+      height: min(860px, 92vh);
+      background: #09090D;
+      border: 8px solid #23232E;
+      border-radius: 42px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75), 0 0 40px rgba(168,85,247,0.18);
+      overflow: hidden;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #09090D;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="{{ url_for('static', filename='img/privacyguard_logo.gif') }}" alt="PrivacyGuard AI">
+    </div>
+    <a class="admin-btn" href="/admin/login" target="_blank">Open Researcher & ML Admin Lab →</a>
+    <a class="admin-btn" href="/download/apk" style="margin-top:-6px;background:rgba(52,211,153,0.14);border-color:rgba(52,211,153,0.5);color:#34D399;">⬇ Download Android APK</a>
+    <div class="screen-list" id="screenList">
+      {% for s in screens %}
+      <button class="screen-item {% if loop.first %}active{% endif %}" data-file="{{ s.file }}" onclick="loadScreen('{{ s.file }}', this)">
+        {{ s.title }}
+      </button>
+      {% endfor %}
+    </div>
+  </aside>
+  <main class="stage">
+    <div class="phone-frame">
+      <iframe id="previewFrame" src="/static/stitch_screens/01.html"></iframe>
+    </div>
+  </main>
+
+  <script>
+    function loadScreen(file, btn) {
+      document.getElementById('previewFrame').src = '/static/stitch_screens/' + file;
+      document.querySelectorAll('.screen-item').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

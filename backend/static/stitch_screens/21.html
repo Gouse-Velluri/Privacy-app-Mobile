@@ -1,0 +1,190 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrivacyGuard AI — Consent Management</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="85bd149c81d53d2d===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#09090D',
+        'surface-container-low': '#101016',
+        'surface-container': '#171721',
+        'surface-container-high': '#20202E',
+        'surface-container-highest': '#29293A',
+        'on-surface': '#F8F7FC',
+        'on-surface-variant': '#B4ADC7',
+        'outline': '#2D293B',
+        'outline-variant': '#433E57',
+        'primary': '#9D6BFF',
+        'on-primary': '#140033',
+        'primary-container': '#3F008E',
+        'on-primary-container': '#EADDFF',
+        'secondary': '#FF4D9D',
+        'on-secondary': '#1A000D',
+        'secondary-container': '#3E001F',
+        'on-secondary-container': '#FFD9E3',
+        'success': '#22C58B',
+        'on-success': '#002113',
+        'success-container': '#003824',
+        'on-success-container': '#6BFCBD',
+        'warning': '#F5B942',
+        'on-warning': '#271900',
+        'warning-container': '#422D00',
+        'on-warning-container': '#FFDEA8',
+        'danger': '#F05B67',
+        'on-danger': '#40000A',
+        'danger-container': '#680017',
+        'on-danger-container': '#FFDADA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Mona Sans"', 'sans-serif'],
+        'headline': ['"Mona Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['17px', { lineHeight: '23px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '23px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '17px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '15px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[390px] mx-auto bg-surface relative flex flex-col px-gutter-lg pt-10 pb-8 gap-gutter-lg">
+    <header class="flex items-center justify-between">
+      <a href="20.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Back to Profile" class="inline-flex items-center justify-center w-10 h-10 rounded bg-surface-container border border-outline text-on-surface hover:border-primary/60">
+        <span class="material-symbols-outlined text-[20px]">arrow_back</span>
+      </a>
+      <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Consent Management</h1>
+      <span class="w-10"></span>
+    </header>
+
+    <main class="flex flex-col gap-gutter-lg">
+      <article class="rounded-lg bg-surface-container border border-outline p-gutter-lg flex items-center justify-between">
+        <div>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Current Status</span>
+          <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Active Research Consent</h2>
+        </div>
+        <span class="px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Granted</span>
+        </span>
+      </article>
+
+      <article class="rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Information Collected</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+          Account identifiers (name, email), questionnaire responses, and self-reported checklist progress.
+        </p>
+      </article>
+
+      <article class="rounded-lg bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Consent History</h2>
+        <div class="flex justify-between py-1 border-b border-outline">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Initial Consent Accepted</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">14 Oct 2026</span>
+        </div>
+      </article>
+
+      <div class="flex flex-col gap-gutter-sm">
+        <button type="button" onclick="openConfirm(&#39;Export Personal Data&#39;, &#39;Prepare a copy of your account and questionnaire records?&#39;)" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-surface-container-high text-on-surface border border-outline hover:border-secondary/60">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">download</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export Personal Data</span>
+        </button>
+
+        <button type="button" onclick="openConfirm(&#39;Withdraw Consent&#39;, &#39;Withdrawing consent stops new assessments and AI predictions until re-granted.&#39;)" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-danger-container text-on-danger-container border border-danger/40">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Withdraw Consent</span>
+        </button>
+
+        <button type="button" onclick="openConfirm(&#39;Delete Account&#39;, &#39;This permanently removes your account and saved assessment history.&#39;)" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md min-h-[48px] rounded bg-transparent text-danger border border-danger/40 hover:bg-danger/10">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Delete Account</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" hidden class="fixed inset-0 z-50 bg-surface/80 backdrop-blur-md flex items-center justify-center px-gutter-lg">
+      <div class="w-full max-w-[340px] rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md shadow-2xl">
+        <h2 id="modal-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">Confirm Action</h2>
+        <p id="modal-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant"></p>
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" onclick="closeConfirm()" class="min-h-[44px] rounded bg-surface-container-high text-on-surface border border-outline">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Cancel</span>
+          </button>
+          <button type="button" onclick="closeConfirm()" class="min-h-[44px] rounded bg-danger text-on-danger">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Confirm</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function openConfirm(title, desc) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-desc').textContent = desc;
+      document.getElementById('confirm-modal').hidden = false;
+    }
+    function closeConfirm() {
+      document.getElementById('confirm-modal').hidden = true;
+    }
+  </script>
+
+
+</body></html>

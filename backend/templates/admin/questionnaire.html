@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<h3 class="mb-3">Questionnaire <span class="text-lavender">Engine</span></h3>
+{% if questionnaire and version %}
+<div class="pg-card p-3 mb-3">
+  <h5 class="text-silver">{{ questionnaire.title }} <span class="badge bg-secondary ms-2">{{ version.version_tag }}</span></h5>
+  <p class="text-muted mb-0">{{ questionnaire.description }}</p>
+</div>
+<div class="pg-card p-3">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover">
+      <thead><tr><th>Order</th><th>Code</th><th>Construct</th><th>Section</th><th>Type</th><th>Reverse</th><th>Supplementary</th><th>Prompt</th></tr></thead>
+      <tbody>
+        {% for q in questions %}
+        <tr>
+          <td>{{ q.display_order }}</td>
+          <td class="text-lavender">{{ q.question_code }}</td>
+          <td>{{ q.construct }}</td>
+          <td>{{ q.section }}</td>
+          <td>{{ q.response_type }}</td>
+          <td>{{ 'Yes' if q.reverse_coded else 'No' }}</td>
+          <td>{{ 'Yes' if q.is_supplementary else 'Original' }}</td>
+          <td>{{ q.prompt_text }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h3 class="mb-0">Aggregate <span class="text-lavender">Privacy Analytics</span></h3>
+    <small class="text-muted">Privacy-preserving aggregate metrics only — no PII exposed.</small>
+  </div>
+  {% if active_model and active_model.is_demo_data %}
+    <span class="badge bg-warning text-dark">DEMONSTRATION MODE (Synthetic Dataset)</span>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="pg-card p-3"><small class="text-silver">Registered Users</small><h2 class="text-lavender mt-1">{{ total_users }}</h2></div></div>
+  <div class="col-md-3"><div class="pg-card p-3"><small class="text-silver">Assessments</small><h2 class="text-light mt-1">{{ total_assessments }}</h2></div></div>
+  <div class="col-md-3"><div class="pg-card p-3"><small class="text-silver">Predictions</small><h2 class="text-light mt-1">{{ total_predictions }}</h2></div></div>
+  <div class="col-md-3"><div class="pg-card p-3"><small class="text-silver">Active Model</small><h5 class="text-lavender mt-2">{{ active_model.registry.display_name if active_model else 'N/A' }}</h5><small class="text-muted">{{ active_model.version_tag if active_model else '' }}</small></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-6">
+    <div class="pg-card p-3">
+      <h5 class="text-silver">Predicted Behavior Distribution</h5>
+      <div id="behaviorPie" style="height: 300px;"></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="pg-card p-3">
+      <h5 class="text-silver">Active Model Global SHAP Top Drivers</h5>
+      <div id="globalShapBar" style="height: 300px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  Plotly.newPlot('behaviorPie', [{
+    values: [{{ protective_count }}, {{ non_protective_count }}],
+    labels: ['Protective Behavior', 'Non-Protective Behavior'],
+    type: 'pie',
+    marker: { colors: ['#A855F7', '#30303A'] }
+  }], { paper_bgcolor: 'rgba(0,0,0,0)', font: { color: '#E5E7EB' }, margin: { t: 20, b: 20 } });
+
+  const shapData = {{ (active_model.global_shap_json if active_model and active_model.global_shap_json else []) | tojson }};
+  Plotly.newPlot('globalShapBar', [{
+    x: shapData.map(d => d.mean_abs_shap).reverse(),
+    y: shapData.map(d => d.feature).reverse(),
+    type: 'bar',
+    orientation: 'h',
+    marker: { color: '#A855F7' }
+  }], {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#E5E7EB' },
+    margin: { l: 70, r: 20, t: 20, b: 40 }
+  });
+</script>
+{% endblock %}

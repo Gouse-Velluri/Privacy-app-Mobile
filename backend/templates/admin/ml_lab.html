@@ -1,0 +1,78 @@
+{% extends "admin/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3>ML Experiment <span class="text-lavender">Laboratory</span></h3>
+  <form method="post" class="d-inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="train_demo">
+    <button class="btn pg-btn-primary btn-sm" type="submit">Retrain 7 Models (Demo Dataset)</button>
+  </form>
+</div>
+
+<div class="pg-card p-3 mb-4">
+  <h6 class="text-silver">Upload Survey CSV Dataset (PMT + App Context)</h6>
+  <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="upload_csv">
+    <div class="col-md-8">
+      <input type="file" name="dataset_file" accept=".csv" class="form-control form-control-sm bg-dark text-light border-secondary" required>
+    </div>
+    <div class="col-md-4">
+      <button type="submit" class="btn btn-outline-light btn-sm w-100">Validate & Train 7 Models</button>
+    </div>
+  </form>
+  <small class="text-muted d-block mt-2">Paper Reference Benchmarks (not hardcoded outputs): XGBoost AUC = 0.809 | Random Forest Accuracy = 0.758, F1 = 0.813</small>
+</div>
+
+<div class="pg-card p-3 mb-4">
+  <h5 class="text-silver">Seven-Algorithm Comparison</h5>
+  <div id="algoCompareChart" style="height: 320px;"></div>
+  <div class="table-responsive mt-3">
+    <table class="table table-dark table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Algorithm</th><th>Version</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th><th>PR-AUC</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for reg, mv in latest_models %}
+        <tr>
+          <td class="fw-semibold">{{ reg.display_name }}</td>
+          <td><small class="text-muted">{{ mv.version_tag }}</small></td>
+          <td>{{ "%.3f"|format(mv.metrics_json.accuracy) }}</td>
+          <td>{{ "%.3f"|format(mv.metrics_json.precision) }}</td>
+          <td>{{ "%.3f"|format(mv.metrics_json.recall) }}</td>
+          <td>{{ "%.3f"|format(mv.metrics_json.f1_score) }}</td>
+          <td class="text-lavender fw-bold">{{ "%.3f"|format(mv.metrics_json.roc_auc) }}</td>
+          <td>{{ "%.3f"|format(mv.metrics_json.pr_auc) }}</td>
+          <td>{% if mv.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Standby</span>{% endif %}</td>
+          <td>
+            {% if not mv.is_active %}
+            <form method="post" action="{{ url_for('admin.activate_model', version_id=mv.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-light" type="submit">Activate</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const algos = [{% for reg, mv in latest_models %}{ name: {{ reg.display_name|tojson }}, auc: {{ mv.metrics_json.roc_auc }}, f1: {{ mv.metrics_json.f1_score }}, acc: {{ mv.metrics_json.accuracy }} },{% endfor %}];
+  Plotly.newPlot('algoCompareChart', [
+    { x: algos.map(a => a.name), y: algos.map(a => a.auc), name: 'ROC-AUC', type: 'bar', marker: { color: '#A855F7' } },
+    { x: algos.map(a => a.name), y: algos.map(a => a.f1), name: 'F1-Score', type: 'bar', marker: { color: '#C0C0C0' } },
+    { x: algos.map(a => a.name), y: algos.map(a => a.acc), name: 'Accuracy', type: 'bar', marker: { color: '#525260' } }
+  ], {
+    barmode: 'group',
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#E5E7EB' },
+    yaxis: { range: [0, 1] }
+  });
+</script>
+{% endblock %}

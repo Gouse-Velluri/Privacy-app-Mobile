@@ -1,0 +1,413 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/config/app_config.dart';
+import '../../core/motion/motion_config.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/animated_shield.dart';
+import '../../core/widgets/pg_widgets.dart';
+import '../providers/app_providers.dart';
+
+/// 1. Splash Screen (featuring animated PrivacyGuard AI logo GIF)
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    await Future.delayed(const Duration(milliseconds: 1800));
+    final restored = await ref.read(authProvider.notifier).tryRestoreSession();
+    if (!mounted) return;
+    if (restored) {
+      final consent = ref.read(authProvider).consent;
+      final hasConsent = (consent?['assessment_collection_consented'] == true) &&
+          (consent?['ml_processing_consented'] == true);
+      context.go(hasConsent ? '/dashboard' : '/consent');
+    } else {
+      context.go('/onboarding');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = effectiveMotionConfig(context, ref);
+    return Scaffold(
+      backgroundColor: AppColors.primaryBg,
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedSplashLogo(reducedMotion: motion.isReduced),
+              const SizedBox(height: 32),
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: AppColors.electricLavender),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 2. Onboarding Screen
+class OnboardingScreen extends StatefulWidget {
+  const OnboardingScreen({super.key});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  final PageController _controller = PageController();
+  int _page = 0;
+
+  final _slides = const [
+    (
+      Icons.shield_outlined,
+      'Protection Motivation AI',
+      'Evaluates your privacy threat and coping appraisals alongside mobile app context factors using 7 machine learning models.',
+    ),
+    (
+      Icons.auto_graph_rounded,
+      'Explainable AI (SHAP)',
+      'See exactly which PMT or app-context factors pushed your prediction toward protective or non-protective behavior.',
+    ),
+    (
+      Icons.lock_outline_rounded,
+      'Explicit Consent & Control',
+      'No hidden app scanning or contact scraping. Export or permanently delete your research data anytime.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => context.go('/login'),
+                  child: const Text('Skip', style: TextStyle(color: AppColors.metallicSilver)),
+                ),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemCount: _slides.length,
+                  itemBuilder: (_, i) {
+                    final (icon, title, desc) = _slides[i];
+                    return Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(28),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.elevatedCard,
+                            border: Border.all(color: AppColors.electricLavender.withOpacity(0.6)),
+                          ),
+                          child: Icon(icon, size: 64, color: AppColors.electricLavender),
+                        ),
+                        const SizedBox(height: 32),
+                        Text(title, style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
+                        const SizedBox(height: 14),
+                        Text(desc, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  _slides.length,
+                  (i) => Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 4),
+                    width: _page == i ? 24 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _page == i ? AppColors.electricLavender : AppColors.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              PgPrimaryButton(
+                label: _page == _slides.length - 1 ? 'Get Started' : 'Continue',
+                onPressed: () {
+                  if (_page < _slides.length - 1) {
+                    _controller.nextPage(duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
+                  } else {
+                    context.go('/login');
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 4. User Login Screen
+class LoginScreen extends ConsumerStatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 24),
+              Center(child: Image.asset('assets/animations/privacyguard_logo.gif', height: 84)),
+              const SizedBox(height: 32),
+              Text('Welcome Back', style: Theme.of(context).textTheme.headlineLarge),
+              const SizedBox(height: 6),
+              const Text('Sign in to access your privacy assessments & SHAP insights.'),
+              const SizedBox(height: 24),
+              TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _passCtrl,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Password'),
+              ),
+              if (auth.error != null) ...[
+                const SizedBox(height: 12),
+                Text(auth.error!, style: const TextStyle(color: AppColors.error)),
+              ],
+              const SizedBox(height: 24),
+              PgPrimaryButton(
+                label: 'Sign In',
+                loading: auth.loading,
+                onPressed: () async {
+                  final ok = await ref.read(authProvider.notifier).login(_emailCtrl.text.trim(), _passCtrl.text);
+                  if (ok && context.mounted) {
+                    final consent = ref.read(authProvider).consent;
+                    final hasConsent = consent?['assessment_collection_consented'] == true;
+                    context.go(hasConsent ? '/dashboard' : '/consent');
+                  }
+                },
+              ),
+              const SizedBox(height: 14),
+              PgSecondaryButton(
+                label: 'Create New Account',
+                onPressed: () => context.go('/register'),
+              ),
+              if (!AppConfig.isProduction) ...[
+                const SizedBox(height: 16),
+                Center(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.dns_outlined, size: 16, color: AppColors.mutedSilver),
+                    label: const Text('Dev Server Settings', style: TextStyle(color: AppColors.mutedSilver)),
+                    onPressed: () => _showServerDialog(context, ref),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showServerDialog(BuildContext context, WidgetRef ref) {
+    final client = ref.read(apiClientProvider);
+    final ctrl = TextEditingController(text: client.dio.options.baseUrl);
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppColors.secondaryBg,
+        title: const Text('Development Server URL'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(hintText: 'https://api.privacyguard.example.com/api/v1'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              await client.setBaseUrl(ctrl.text);
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('Save', style: TextStyle(color: AppColors.electricLavender)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 3. User Registration Screen
+class RegisterScreen extends ConsumerStatefulWidget {
+  const RegisterScreen({super.key});
+
+  @override
+  ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends ConsumerState<RegisterScreen> {
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = ref.watch(authProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Create Account')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Display Name')),
+            const SizedBox(height: 16),
+            TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
+            ),
+            if (auth.error != null) ...[
+              const SizedBox(height: 12),
+              Text(auth.error!, style: const TextStyle(color: AppColors.error)),
+            ],
+            const SizedBox(height: 24),
+            PgPrimaryButton(
+              label: 'Register & Review Consent',
+              loading: auth.loading,
+              onPressed: () async {
+                final ok = await ref.read(authProvider.notifier).register(
+                      email: _emailCtrl.text.trim(),
+                      password: _passCtrl.text,
+                      displayName: _nameCtrl.text.trim(),
+                    );
+                if (ok && context.mounted) context.go('/consent');
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 5. Consent and Privacy Introduction Screen
+class ConsentIntroScreen extends ConsumerStatefulWidget {
+  const ConsentIntroScreen({super.key});
+
+  @override
+  ConsumerState<ConsentIntroScreen> createState() => _ConsentIntroScreenState();
+}
+
+class _ConsentIntroScreenState extends ConsumerState<ConsentIntroScreen> {
+  bool _assessment = true;
+  bool _ml = true;
+  bool _research = false;
+  bool _push = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy & Informed Consent')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          PgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('How PrivacyGuard AI Works', style: TextStyle(color: AppColors.lightLavender, fontWeight: FontWeight.w700, fontSize: 16)),
+                SizedBox(height: 8),
+                Text(
+                  '• Collects only your self-reported PMT & app-context answers.\n'
+                  '• Never secretly monitors installed apps, contacts, messages, photos, or microphone.\n'
+                  '• Uses ML models and SHAP to explain model behavior (not causal proof).\n'
+                  '• You can export or permanently delete your data at any time.',
+                  style: TextStyle(color: AppColors.lightSilver, height: 1.5),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SwitchListTile(
+            title: const Text('Assessment Data Collection (Required)'),
+            subtitle: const Text('Store your questionnaire responses securely.'),
+            value: _assessment,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => setState(() => _assessment = v),
+          ),
+          SwitchListTile(
+            title: const Text('ML Prediction & SHAP Explanation (Required)'),
+            subtitle: const Text('Process your responses to predict behavior and compute SHAP values.'),
+            value: _ml,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => setState(() => _ml = v),
+          ),
+          SwitchListTile(
+            title: const Text('Anonymized Research Sharing (Optional)'),
+            value: _research,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => setState(() => _research = v),
+          ),
+          SwitchListTile(
+            title: const Text('Weekly Privacy Reminders (Optional)'),
+            value: _push,
+            activeColor: AppColors.electricLavender,
+            onChanged: (v) => setState(() => _push = v),
+          ),
+          const SizedBox(height: 24),
+          PgPrimaryButton(
+            label: 'Confirm Consent & Continue',
+            onPressed: (_assessment && _ml)
+                ? () async {
+                    final ok = await ref.read(authProvider.notifier).updateConsent(
+                          assessmentConsented: _assessment,
+                          mlConsented: _ml,
+                          researchSharing: _research,
+                          pushConsented: _push,
+                        );
+                    if (ok && context.mounted) context.go('/dashboard');
+                  }
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}

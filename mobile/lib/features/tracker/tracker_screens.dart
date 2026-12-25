@@ -1,0 +1,322 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/pg_widgets.dart';
+import '../providers/app_providers.dart';
+import 'pdf_downloader_stub.dart'
+    if (dart.library.html) 'pdf_downloader_web.dart'
+    if (dart.library.io) 'pdf_downloader_io.dart';
+
+/// 15 & 17. Privacy Action Checklist & Application Privacy Checklist
+class PrivacyChecklistScreen extends ConsumerWidget {
+  const PrivacyChecklistScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recs = ref.watch(assessmentProvider).recommendations;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Action Checklist')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const PgBadge(text: 'SELF-REPORTED ACTION TRACKING'),
+          const SizedBox(height: 12),
+          if (recs.isEmpty)
+            const PgCard(child: Text('No pending actions yet. Complete a privacy assessment first.')),
+          ...recs.map((r) => CheckboxListTile(
+                value: r['is_completed'] == true,
+                activeColor: AppColors.electricLavender,
+                title: Text(r['title'] ?? ''),
+                subtitle: Text(r['suggested_action'] ?? ''),
+                onChanged: (v) => ref.read(assessmentProvider.notifier).toggleRecommendation(r['id'], v ?? true),
+              )),
+          const SizedBox(height: 16),
+          PgSecondaryButton(
+            label: 'Open App Privacy Audit Checklist',
+            onPressed: () => context.push('/app-checklist'),
+          ),
+        ],
+      ),
+      bottomNavigationBar: const PgBottomNav(currentIndex: 3),
+    );
+  }
+}
+
+/// 17. Application Privacy Checklist Screen
+class AppPrivacyChecklistScreen extends StatefulWidget {
+  const AppPrivacyChecklistScreen({super.key});
+
+  @override
+  State<AppPrivacyChecklistScreen> createState() => _AppPrivacyChecklistScreenState();
+}
+
+class _AppPrivacyChecklistScreenState extends State<AppPrivacyChecklistScreen> {
+  final Map<String, bool> _items = {
+    'Verify app only requests permissions needed for core functionality': false,
+    'Review Data Safety / Privacy Nutrition Label in app store': false,
+    'Disable personalized ad tracking & third-party telemetry': false,
+    'Enable Two-Factor Authentication (2FA) or biometric lock': false,
+    'Confirm account/data deletion option exists in app settings': false,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('App Privacy Checklist')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: _items.keys
+            .map((k) => CheckboxListTile(
+                  value: _items[k],
+                  activeColor: AppColors.electricLavender,
+                  title: Text(k),
+                  onChanged: (v) => setState(() => _items[k] = v ?? false),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+/// 16. Privacy Learning Centre Screen
+class PrivacyLearningCentreScreen extends StatelessWidget {
+  const PrivacyLearningCentreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final modules = const [
+      ('Protection Motivation Theory (PMT)', 'How Perceived Severity, Vulnerability, Response Efficacy, Self-Efficacy, and Response Cost shape privacy choices.'),
+      ('Permission Request Depth', 'Why apps requesting excessive sensitive permissions (Location, Contacts, Mic) increase privacy exposure.'),
+      ('Understanding SHAP Explanations', 'SHAP attributes each feature’s contribution to a model’s prediction relative to a baseline — not causal proof.'),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Learning Centre')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: modules
+            .map((m) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: PgCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(m.$1, style: const TextStyle(color: AppColors.lightLavender, fontWeight: FontWeight.w700, fontSize: 16)),
+                        const SizedBox(height: 6),
+                        Text(m.$2),
+                      ],
+                    ),
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+/// 18. Privacy Progress Tracker Screen
+class PrivacyProgressTrackerScreen extends ConsumerWidget {
+  const PrivacyProgressTrackerScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flow = ref.watch(assessmentProvider);
+    final total = flow.recommendations.length;
+    final done = flow.recommendations.where((r) => r['is_completed'] == true).length;
+    final pct = total > 0 ? done / total : 0.0;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Privacy Progress Tracker')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          PgCard(
+            selected: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Self-Reported Action Progress', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 10),
+                LinearProgressIndicator(
+                  value: pct,
+                  minHeight: 10,
+                  backgroundColor: AppColors.secondaryBg,
+                  valueColor: const AlwaysStoppedAnimation(AppColors.success),
+                ),
+                const SizedBox(height: 8),
+                Text('$done of $total recommended actions marked completed'),
+                const SizedBox(height: 8),
+                const Text(
+                  'Note: Progress reflects your self-reported actions, not automated background device inspection.',
+                  style: TextStyle(fontSize: 11, color: AppColors.mutedSilver),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          PgSecondaryButton(
+            label: 'Compare Previous vs Current Assessments',
+            onPressed: () => context.push('/compare'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 19. Assessment History Screen
+class AssessmentHistoryScreen extends ConsumerWidget {
+  const AssessmentHistoryScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(assessmentProvider).history;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Assessment History')),
+      body: history.isEmpty
+          ? const Center(child: Text('No assessments recorded yet.'))
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: history.length,
+              itemBuilder: (_, i) {
+                final item = history[i];
+                final pred = item['prediction'] as Map<String, dynamic>?;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: PgCard(
+                    onTap: () => context.push('/compare'),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item['app_name_label'] ?? 'App', style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text('${item['app_category']} • ${item['status']}'),
+                          ],
+                        ),
+                        if (pred != null)
+                          PgBadge(
+                            text: '${((pred['probability_protective'] as num) * 100).toStringAsFixed(0)}%',
+                            color: pred['predicted_class_name'].toString().contains('Non')
+                                ? AppColors.error
+                                : AppColors.success,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+      bottomNavigationBar: const PgBottomNav(currentIndex: 2),
+    );
+  }
+}
+
+/// 20. Assessment Comparison Screen
+class AssessmentComparisonScreen extends ConsumerWidget {
+  const AssessmentComparisonScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final history = ref.watch(assessmentProvider).history;
+    if (history.length < 2) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Assessment Comparison')),
+        body: const Center(child: Text('Complete at least 2 assessments to compare previous vs current results.')),
+      );
+    }
+    final latest = history[0];
+    final prev = history[1];
+    final latestScores = Map<String, dynamic>.from(latest['construct_scores'] ?? {});
+    final prevScores = Map<String, dynamic>.from(prev['construct_scores'] ?? {});
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Previous vs Current')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: latestScores.keys.map((k) {
+          return ListTile(
+            title: Text(k, style: const TextStyle(color: AppColors.lightLavender)),
+            subtitle: Text('Previous: ${prevScores[k] ?? '-'}'),
+            trailing: Text('Current: ${latestScores[k]}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// 21. PDF Report Preview & Download Screen
+class PdfReportScreen extends ConsumerStatefulWidget {
+  final String predictionId;
+  const PdfReportScreen({super.key, required this.predictionId});
+
+  @override
+  ConsumerState<PdfReportScreen> createState() => _PdfReportScreenState();
+}
+
+class _PdfReportScreenState extends ConsumerState<PdfReportScreen> {
+  bool _downloading = false;
+  String? _savedPath;
+
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    try {
+      final client = ref.read(apiClientProvider);
+      final res = await client.dio.get<List<int>>(
+        '/reports/${widget.predictionId}/pdf',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final filename = 'privacyguard_report_${widget.predictionId.substring(0, 8)}.pdf';
+      final result = await saveAndOpenPdf(res.data ?? [], filename);
+      if (mounted) {
+        setState(() {
+          _savedPath = result;
+          _downloading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _downloading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('PDF Report')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            PgCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Assessment PDF Report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text('Includes predicted behavior, SHAP feature contributions, recommendations, and research disclaimers.'),
+                  if (_savedPath != null) ...[
+                    const SizedBox(height: 10),
+                    Text('Saved: $_savedPath', style: const TextStyle(color: AppColors.success, fontSize: 12)),
+                  ],
+                ],
+              ),
+            ),
+            const Spacer(),
+            PgPrimaryButton(
+              label: 'Download & Open PDF Report',
+              icon: Icons.download_rounded,
+              loading: _downloading,
+              onPressed: _download,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

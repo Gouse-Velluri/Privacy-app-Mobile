@@ -1,0 +1,122 @@
+[
+  {
+    "num": "01",
+    "title": "01 \u00b7 Splash Screen",
+    "file": "01.html"
+  },
+  {
+    "num": "02",
+    "title": "02 \u00b7 Onboarding",
+    "file": "02.html"
+  },
+  {
+    "num": "03",
+    "title": "03 \u00b7 Login",
+    "file": "03.html"
+  },
+  {
+    "num": "04",
+    "title": "04 \u00b7 Registration",
+    "file": "04.html"
+  },
+  {
+    "num": "05",
+    "title": "05 \u00b7 Consent & Privacy",
+    "file": "05.html"
+  },
+  {
+    "num": "06",
+    "title": "06 \u00b7 Home Dashboard",
+    "file": "06.html"
+  },
+  {
+    "num": "07",
+    "title": "07 \u00b7 Assessment Intro",
+    "file": "07.html"
+  },
+  {
+    "num": "08",
+    "title": "08 \u00b7 Questionnaire",
+    "file": "08.html"
+  },
+  {
+    "num": "09",
+    "title": "09 \u00b7 Assessment Review",
+    "file": "09.html"
+  },
+  {
+    "num": "10",
+    "title": "10 \u00b7 AI Processing",
+    "file": "10.html"
+  },
+  {
+    "num": "11",
+    "title": "11 \u00b7 Prediction Result",
+    "file": "11.html"
+  },
+  {
+    "num": "12",
+    "title": "12 \u00b7 Explainable AI (SHAP)",
+    "file": "12.html"
+  },
+  {
+    "num": "13",
+    "title": "13 \u00b7 Recommendations",
+    "file": "13.html"
+  },
+  {
+    "num": "14",
+    "title": "14 \u00b7 Privacy Checklist",
+    "file": "14.html"
+  },
+  {
+    "num": "15",
+    "title": "15 \u00b7 Learning Centre",
+    "file": "15.html"
+  },
+  {
+    "num": "16",
+    "title": "16 \u00b7 Progress Tracker",
+    "file": "16.html"
+  },
+  {
+    "num": "17",
+    "title": "17 \u00b7 Assessment History",
+    "file": "17.html"
+  },
+  {
+    "num": "18",
+    "title": "18 \u00b7 Assessment Details",
+    "file": "18.html"
+  },
+  {
+    "num": "19",
+    "title": "19 \u00b7 PDF Report Preview",
+    "file": "19.html"
+  },
+  {
+    "num": "20",
+    "title": "20 \u00b7 Profile",
+    "file": "20.html"
+  },
+  {
+    "num": "21",
+    "title": "21 \u00b7 Consent Management",
+    "file": "21.html"
+  },
+  {
+    "num": "22",
+    "title": "22 \u00b7 Notification Settings",
+    "file": "22.html"
+  },
+  {
+    "num": "23",
+    "title": "23 \u00b7 Help & Support",
+    "file": "23.html"
+  },
+  {
+    "num": "24",
+    "title": "24 \u00b7 About PrivacyGuard AI",
+    "file": "24.html"
+  }
+]
