@@ -10,6 +10,14 @@ class AppConfig {
 
   static const String apiBaseUrl = String.fromEnvironment('API_BASE_URL');
   static const String appEnv = String.fromEnvironment('APP_ENV', defaultValue: 'production');
+  static const String supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://nwolndnxbbrfgqrctzoc.supabase.co',
+  );
+  static const String supabasePublishableKey = String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+    defaultValue: 'sb_publishable_-1QzJc5fAQETQPqTRqP8qQ_mCp8kpqd',
+  );
 
   static bool get isProduction => appEnv == 'production';
 
