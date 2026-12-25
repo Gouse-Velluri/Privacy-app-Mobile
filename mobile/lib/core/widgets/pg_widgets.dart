@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// Frosted Glassmorphism Card used across all 24+ screens
+/// Light Frosted Glassmorphism Card (Sky Blue + Royal Blue + Lemon Yellow)
 class PgCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -38,8 +38,9 @@ class _PgCardState extends State<PgCard> {
           borderRadius: radius,
           boxShadow: [
             BoxShadow(
-              color: (widget.selected ? AppColors.electricLavender : Colors.black).withValues(alpha: 0.28),
-              blurRadius: 24,
+              color: (widget.selected ? AppColors.electricLavender : const Color(0xFF0EA5E9))
+                  .withValues(alpha: widget.selected ? 0.18 : 0.10),
+              blurRadius: 22,
               spreadRadius: -4,
               offset: const Offset(0, 8),
             ),
@@ -48,19 +49,19 @@ class _PgCardState extends State<PgCard> {
         child: ClipRRect(
           borderRadius: radius,
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: widget.selected
                       ? [
-                          AppColors.electricLavender.withValues(alpha: 0.22),
-                          const Color(0xFF171721).withValues(alpha: 0.65),
+                          Colors.white.withValues(alpha: 0.90),
+                          const Color(0xFFFEF9C3).withValues(alpha: 0.65),
                         ]
                       : [
-                          Colors.white.withValues(alpha: 0.09),
-                          Colors.white.withValues(alpha: 0.03),
+                          Colors.white.withValues(alpha: 0.80),
+                          const Color(0xFFE0F2FE).withValues(alpha: 0.58),
                         ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -68,9 +69,9 @@ class _PgCardState extends State<PgCard> {
                 borderRadius: radius,
                 border: Border.all(
                   color: widget.selected
-                      ? AppColors.electricLavender.withValues(alpha: 0.85)
-                      : Colors.white.withValues(alpha: 0.16),
-                  width: widget.selected ? 1.4 : 1.0,
+                      ? AppColors.electricLavender
+                      : Colors.white.withValues(alpha: 0.92),
+                  width: widget.selected ? 1.6 : 1.2,
                 ),
               ),
               child: Material(
@@ -109,20 +110,10 @@ class PgPrimaryButton extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        gradient: onPressed != null
-            ? LinearGradient(
-                colors: [
-                  AppColors.electricLavender.withValues(alpha: 0.92),
-                  const Color(0xFF7B42F6).withValues(alpha: 0.88),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
-            : null,
+        gradient: onPressed != null ? AppColors.lavenderGradient : null,
         color: onPressed == null ? AppColors.border : null,
         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1),
-        boxShadow: onPressed != null ? AppTheme.lavenderGlowShadow(opacity: 0.40) : null,
+        boxShadow: onPressed != null ? AppTheme.lavenderGlowShadow(opacity: 0.35) : null,
       ),
       child: ElevatedButton(
         onPressed: loading ? null : onPressed,
@@ -177,9 +168,9 @@ class PgSecondaryButton extends StatelessWidget {
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
-            backgroundColor: Colors.white.withValues(alpha: 0.06),
-            foregroundColor: AppColors.primaryText,
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.22), width: 1),
+            backgroundColor: Colors.white.withValues(alpha: 0.72),
+            foregroundColor: AppColors.electricLavender,
+            side: const BorderSide(color: AppColors.borderVariant, width: 1.2),
             minimumSize: const Size.fromHeight(50),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
@@ -189,7 +180,7 @@ class PgSecondaryButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: AppColors.lightLavender),
+                Icon(icon, size: 18, color: AppColors.electricLavender),
                 const SizedBox(width: 8),
               ],
               Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -212,13 +203,13 @@ class PgBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.55)),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Text(
         text,
-        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600),
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -258,12 +249,12 @@ class PgShapBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(color: AppColors.lightSilver, fontSize: 13, fontWeight: FontWeight.w500),
+                  style: const TextStyle(color: AppColors.primaryText, fontSize: 13, fontWeight: FontWeight.w600),
                 ),
               ),
               Text(
                 '${shapValue >= 0 ? '+' : ''}${shapValue.toStringAsFixed(3)} (val: $inputValue)',
-                style: TextStyle(color: barColor, fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(color: barColor, fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -277,7 +268,7 @@ class PgShapBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: val,
                 minHeight: 8,
-                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                backgroundColor: AppColors.secondaryBg,
                 valueColor: AlwaysStoppedAnimation<Color>(barColor),
               ),
             ),
@@ -288,7 +279,7 @@ class PgShapBar extends StatelessWidget {
   }
 }
 
-/// Frosted Glass 5-Destination Bottom Navigation: Home, Assess, Insights, Actions, Profile
+/// Frosted Light Glass 5-Destination Bottom Navigation
 class PgBottomNav extends StatelessWidget {
   final int currentIndex;
   const PgBottomNav({super.key, required this.currentIndex});
@@ -305,11 +296,11 @@ class PgBottomNav extends StatelessWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFF101016).withValues(alpha: 0.72),
-            border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.14), width: 0.8)),
+            color: Colors.white.withValues(alpha: 0.82),
+            border: const Border(top: BorderSide(color: AppColors.border, width: 1)),
           ),
           child: SafeArea(
             top: false,
@@ -334,7 +325,7 @@ class PgBottomNav extends StatelessWidget {
                             curve: Curves.easeOut,
                             child: Icon(
                               active ? item.$2 : item.$1,
-                              color: active ? AppColors.electricLavender : AppColors.metallicSilver,
+                              color: active ? AppColors.electricLavender : AppColors.mutedSilver,
                               size: 23,
                             ),
                           ),
@@ -343,17 +334,17 @@ class PgBottomNav extends StatelessWidget {
                             item.$3,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                              color: active ? AppColors.lightLavender : AppColors.mutedSilver,
+                              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                              color: active ? AppColors.electricLavender : AppColors.mutedSilver,
                             ),
                           ),
                           const SizedBox(height: 2),
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
-                            width: active ? 18 : 0,
-                            height: 2.5,
+                            width: active ? 20 : 0,
+                            height: 3,
                             decoration: BoxDecoration(
-                              color: AppColors.electricLavender,
+                              color: AppColors.lemonYellow,
                               borderRadius: BorderRadius.circular(2),
                             ),
                           ),

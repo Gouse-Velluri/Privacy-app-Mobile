@@ -44,17 +44,16 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         : 'PG';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF09090D),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.electricLavender,
-          backgroundColor: AppColors.cardBg,
+          backgroundColor: Colors.white,
           onRefresh: _refresh,
           child: ListView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             padding: const EdgeInsets.all(20),
             children: [
-              // Stitch Header: Avatar + Greeting + Notification Bell
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -65,31 +64,31 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                         height: 42,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF3F008E),
+                          gradient: AppColors.lavenderGradient,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFF9D6BFF).withValues(alpha: 0.6)),
+                          border: Border.all(color: Colors.white, width: 1.5),
                         ),
                         child: Text(initials,
-                            style: const TextStyle(color: Color(0xFFEADDFF), fontWeight: FontWeight.w700)),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Good day!', style: TextStyle(color: Color(0xFFB4ADC7), fontSize: 12)),
+                          const Text('Good day!', style: TextStyle(color: AppColors.mutedSilver, fontSize: 12)),
                           Text(name,
                               style: const TextStyle(
-                                  color: Color(0xFFF8F7FC), fontSize: 17, fontWeight: FontWeight.w700)),
+                                  color: AppColors.primaryText, fontSize: 17, fontWeight: FontWeight.w700)),
                         ],
                       ),
                     ],
                   ),
                   IconButton(
                     onPressed: () => context.push('/settings/notifications'),
-                    icon: const Icon(Icons.notifications_outlined, color: Color(0xFFF8F7FC)),
+                    icon: const Icon(Icons.notifications_outlined, color: AppColors.electricLavender),
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFF171721),
-                      side: const BorderSide(color: Color(0xFF433E57)),
+                      backgroundColor: Colors.white.withValues(alpha: 0.8),
+                      side: const BorderSide(color: AppColors.border),
                     ),
                   ),
                 ],

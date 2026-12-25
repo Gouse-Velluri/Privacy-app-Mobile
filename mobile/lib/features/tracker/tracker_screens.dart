@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -172,42 +173,93 @@ class AssessmentHistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(assessmentProvider).history;
+    final spots = <FlSpot>[];
+    final ordered = history.reversed.toList();
+    for (int i = 0; i < ordered.length; i++) {
+      final p = ordered[i]['prediction'] as Map<String, dynamic>?;
+      if (p != null) {
+        spots.add(FlSpot(i.toDouble(), ((p['probability_protective'] as num) * 100).toDouble()));
+      }
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Assessment History')),
+      appBar: AppBar(title: const Text('Insights & History')),
       body: history.isEmpty
           ? const Center(child: Text('No assessments recorded yet.'))
-          : ListView.builder(
+          : ListView(
               padding: const EdgeInsets.all(16),
-              itemCount: history.length,
-              itemBuilder: (_, i) {
-                final item = history[i];
-                final pred = item['prediction'] as Map<String, dynamic>?;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PgCard(
-                    onTap: () => context.push('/compare'),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (spots.isNotEmpty) ...[
+                  PgCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item['app_name_label'] ?? 'App', style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text('${item['app_category']} • ${item['status']}'),
-                          ],
-                        ),
-                        if (pred != null)
-                          PgBadge(
-                            text: '${((pred['probability_protective'] as num) * 100).toStringAsFixed(0)}%',
-                            color: pred['predicted_class_name'].toString().contains('Non')
-                                ? AppColors.error
-                                : AppColors.success,
+                        const Text('Privacy Protection Trend (%)',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 170,
+                          child: LineChart(
+                            LineChartData(
+                              minY: 0,
+                              maxY: 100,
+                              gridData: const FlGridData(show: true, drawVerticalLine: false),
+                              borderData: FlBorderData(show: false),
+                              titlesData: const FlTitlesData(
+                                topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                                rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              ),
+                              lineBarsData: [
+                                LineChartBarData(
+                                  spots: spots,
+                                  isCurved: true,
+                                  color: AppColors.electricLavender,
+                                  barWidth: 3.5,
+                                  dotData: const FlDotData(show: true),
+                                  belowBarData: BarAreaData(
+                                    show: true,
+                                    color: AppColors.lightLavender.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                        ),
                       ],
                     ),
                   ),
-                );
-              },
+                  const SizedBox(height: 14),
+                ],
+                ...history.map((item) {
+                  final pred = item['prediction'] as Map<String, dynamic>?;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: PgCard(
+                      onTap: () => context.push('/compare'),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(item['app_name_label'] ?? 'App',
+                                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                              Text('${item['app_category']} • ${item['status']}'),
+                            ],
+                          ),
+                          if (pred != null)
+                            PgBadge(
+                              text: '${((pred['probability_protective'] as num) * 100).toStringAsFixed(0)}%',
+                              color: pred['predicted_class_name'].toString().contains('Non')
+                                  ? AppColors.error
+                                  : AppColors.success,
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
             ),
       bottomNavigationBar: const PgBottomNav(currentIndex: 2),
     );
@@ -287,8 +339,12 @@ class _PdfReportScreenState extends ConsumerState<PdfReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final pred = ref.watch(assessmentProvider).latestPrediction;
+    final prob = ((pred?['probability_protective'] as num?)?.toDouble() ?? 0.5) * 100;
+    final rest = (100 - prob).clamp(0.0, 100.0);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('PDF Report')),
+      appBar: AppBar(title: const Text('Report & Visual Summary')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -297,9 +353,35 @@ class _PdfReportScreenState extends ConsumerState<PdfReportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Assessment PDF Report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
+                  const Text('Assessment Visual Report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
                   const Text('Includes predicted behavior, SHAP feature contributions, recommendations, and research disclaimers.'),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 170,
+                    child: PieChart(
+                      PieChartData(
+                        centerSpaceRadius: 38,
+                        sectionsSpace: 3,
+                        sections: [
+                          PieChartSectionData(
+                            value: prob,
+                            title: '${prob.toStringAsFixed(0)}%\nProtect',
+                            color: AppColors.electricLavender,
+                            radius: 52,
+                            titleStyle: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                          PieChartSectionData(
+                            value: rest,
+                            title: '${rest.toStringAsFixed(0)}%\nRisk',
+                            color: AppColors.lemonYellow,
+                            radius: 48,
+                            titleStyle: const TextStyle(color: AppColors.primaryText, fontSize: 11, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   if (_savedPath != null) ...[
                     const SizedBox(height: 10),
                     Text('Saved: $_savedPath', style: const TextStyle(color: AppColors.success, fontSize: 12)),

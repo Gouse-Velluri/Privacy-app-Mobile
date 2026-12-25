@@ -15,27 +15,28 @@ class AppTheme {
   static const double spaceLg = 24.0;
   static const double spaceXl = 32.0;
 
-  static List<BoxShadow> lavenderGlowShadow({double opacity = 0.25}) => [
+  static List<BoxShadow> lavenderGlowShadow({double opacity = 0.28}) => [
         BoxShadow(
-          color: AppColors.lavenderGlow.withValues(alpha: opacity),
-          blurRadius: 24,
+          color: AppColors.electricLavender.withValues(alpha: opacity),
+          blurRadius: 20,
           spreadRadius: -4,
           offset: const Offset(0, 6),
         ),
       ];
 
   static ThemeData get darkTheme {
-    final baseText = GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme);
+    final baseText = GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme);
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       scaffoldBackgroundColor: Colors.transparent,
-      colorScheme: const ColorScheme.dark(
+      colorScheme: const ColorScheme.light(
         primary: AppColors.electricLavender,
-        secondary: AppColors.pinkAccent,
+        secondary: AppColors.lightLavender,
+        tertiary: AppColors.lemonYellow,
         surface: AppColors.cardBg,
         error: AppColors.error,
-        onPrimary: Color(0xFF140033),
+        onPrimary: Colors.white,
         onSurface: AppColors.primaryText,
       ),
       textTheme: baseText.copyWith(
@@ -56,7 +57,7 @@ class AppTheme {
         bodyMedium: baseText.bodyMedium?.copyWith(color: AppColors.mutedSilver),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.primaryBg,
+        backgroundColor: Colors.transparent,
         foregroundColor: AppColors.primaryText,
         elevation: 0,
         centerTitle: true,
@@ -71,7 +72,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.secondaryBg,
+        fillColor: Colors.white.withValues(alpha: 0.80),
         labelStyle: const TextStyle(color: AppColors.metallicSilver),
         hintStyle: const TextStyle(color: AppColors.mutedSilver),
         border: OutlineInputBorder(
@@ -84,7 +85,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
-          borderSide: const BorderSide(color: AppColors.electricLavender, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.electricLavender, width: 1.8),
         ),
       ),
     );

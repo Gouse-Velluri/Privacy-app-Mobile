@@ -69,10 +69,14 @@ class PrivacyGuardApp extends StatelessWidget {
           children: [
             Container(
               decoration: const BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(0.7, -0.7),
-                  radius: 1.1,
-                  colors: [Color(0x339D6BFF), Color(0xFF09090D)],
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0xFFE0F2FE), // Sky Blue
+                    Color(0xFFF0F9FF), // Light Sky
+                    Color(0xFFFEF9C3), // Soft Lemon Yellow glow
+                  ],
                 ),
               ),
             ),
