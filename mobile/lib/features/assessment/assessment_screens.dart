@@ -5,6 +5,7 @@ import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
 import '../../core/widgets/cyber_3d_visuals.dart';
+import '../../core/widgets/liquid_glass_sphere.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -457,26 +458,15 @@ class _PredictionLoadingScreenState extends ConsumerState<PredictionLoadingScree
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox(
-                width: 190,
-                height: 190,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const HolographicCore3D(size: 184),
-                    LoadingShield(size: 108, reducedMotion: motion.isReduced),
-                    const ScanningLineOverlay(),
-                  ],
-                ),
-              ),
+              const LiquidGlassSphere(size: 184, showShield: true),
               const SizedBox(height: 24),
-              const LinearProgressIndicator(
-                backgroundColor: AppColors.cardBg,
-                valueColor: AlwaysStoppedAnimation(AppColors.electricLavender),
+              LinearProgressIndicator(
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                valueColor: const AlwaysStoppedAnimation(AppColors.privacyGreen),
               ),
               const SizedBox(height: 20),
               const Text(
-                'Running ML Model & Computing Exact SHAP Contributions...',
+                'Analyzing Privacy Profile with PRIVACY AI...',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.lightSilver, fontSize: 16, fontWeight: FontWeight.w600),
               ),
