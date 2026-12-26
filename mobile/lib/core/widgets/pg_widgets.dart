@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shimmer/shimmer.dart';
+import '../motion/section_navigator.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
@@ -97,54 +98,48 @@ class _PremiumGlassCardState extends State<PremiumGlassCard> {
             ),
           ],
         ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: isDark
-                      ? (widget.selected
-                          ? [
-                              AppColors.surfaceElevated.withValues(alpha: 0.92),
-                              accent.withValues(alpha: 0.14),
-                            ]
-                          : [
-                              AppColors.darkCharcoal.withValues(alpha: 0.86),
-                              AppColors.deepBlack.withValues(alpha: 0.78),
-                            ])
-                      : (widget.selected
-                          ? [Colors.white.withValues(alpha: 0.96), accent.withValues(alpha: 0.10)]
-                          : [Colors.white.withValues(alpha: 0.88), const Color(0xFFF1F5F9).withValues(alpha: 0.80)]),
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: radius,
-                border: Border.all(
-                  color: widget.selected
-                      ? accent
-                      : (isDark ? Colors.white.withValues(alpha: 0.10) : AppColors.lightBorder),
-                  width: widget.selected ? 1.6 : 1.0,
-                ),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: radius,
-                  onHighlightChanged: (v) {
-                    if (mounted) setState(() => _pressed = v);
-                  },
-                  onTap: widget.onTap == null
-                      ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-                          widget.onTap!();
-                        },
-                  child: Padding(padding: widget.padding, child: widget.child),
-                ),
-              ),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: isDark
+                  ? (widget.selected
+                      ? [
+                          AppColors.surfaceElevated,
+                          accent.withValues(alpha: 0.16),
+                        ]
+                      : [
+                          const Color(0xFF10233D),
+                          const Color(0xFF0B1C33),
+                        ])
+                  : (widget.selected
+                      ? [Colors.white, accent.withValues(alpha: 0.10)]
+                      : [Colors.white, const Color(0xFFF0F9FF)]),
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: radius,
+            border: Border.all(
+              color: widget.selected
+                  ? accent
+                  : (isDark ? const Color(0xFF29435F) : const Color(0xFFBAE6FD)),
+              width: widget.selected ? 1.6 : 1.0,
+            ),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: radius,
+              onHighlightChanged: (v) {
+                if (mounted) setState(() => _pressed = v);
+              },
+              onTap: widget.onTap == null
+                  ? null
+                  : () {
+                      HapticFeedback.lightImpact();
+                      widget.onTap!();
+                    },
+              child: Padding(padding: widget.padding, child: widget.child),
             ),
           ),
         ),
@@ -1068,6 +1063,13 @@ class AnimatedBottomNavigation extends StatelessWidget {
       '/history',
       '/profile',
     ];
+    const labels = [
+      'Loading Dashboard...',
+      'Loading Privacy Assessment...',
+      'Preparing AI Analytics...',
+      'Loading Assessment History...',
+      'Loading Profile & Settings...',
+    ];
     const items = [
       (Icons.home_rounded, 'Home'),
       (Icons.assignment_turned_in_rounded, 'Assess'),
@@ -1112,8 +1114,11 @@ class AnimatedBottomNavigation extends StatelessWidget {
                     behavior: HitTestBehavior.opaque,
                     onTap: () {
                       if (!active) {
-                        HapticFeedback.selectionClick();
-                        context.go(routes[i]);
+                        SectionNavigator.navigate(
+                          context,
+                          route: routes[i],
+                          loadingLabel: labels[i],
+                        );
                       }
                     },
                     child: AnimatedContainer(

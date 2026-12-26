@@ -31,51 +31,38 @@ class LiquidGlassContainer extends StatelessWidget {
     final baseTint = tintColor ?? (isDark ? Colors.white : Colors.white);
 
     return Container(
+      padding: padding,
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: elevated
             ? [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.08),
-                  blurRadius: 28,
-                  spreadRadius: -6,
-                  offset: const Offset(0, 14),
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
+                  blurRadius: 20,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 10),
                 ),
               ]
             : null,
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-          child: Container(
-            padding: padding,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: isDark
-                    ? [
-                        baseTint.withValues(alpha: 0.14),
-                        baseTint.withValues(alpha: 0.06),
-                        baseTint.withValues(alpha: 0.03),
-                      ]
-                    : [
-                        baseTint.withValues(alpha: 0.78),
-                        baseTint.withValues(alpha: 0.56),
-                        AppColors.softBlue.withValues(alpha: 0.32),
-                      ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: isDark ? 0.24 : 0.78),
-                width: 1.0,
-              ),
-            ),
-            child: child,
-          ),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? [
+                  const Color(0xFF163451).withValues(alpha: 0.92),
+                  const Color(0xFF10233D).withValues(alpha: 0.96),
+                ]
+              : [
+                  Colors.white.withValues(alpha: 0.94),
+                  const Color(0xFFF0F9FF).withValues(alpha: 0.88),
+                ],
+        ),
+        border: Border.all(
+          color: isDark ? const Color(0xFF29435F) : const Color(0xFFBAE6FD),
+          width: 1.0,
         ),
       ),
+      child: child,
     );
   }
 }

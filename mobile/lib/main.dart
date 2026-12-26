@@ -78,50 +78,26 @@ class PrivacyGuardApp extends ConsumerWidget {
   }
 }
 
-class _LiquidWaterShell extends ConsumerStatefulWidget {
+class _LiquidWaterShell extends ConsumerWidget {
   final Widget? child;
   const _LiquidWaterShell({this.child});
 
   @override
-  ConsumerState<_LiquidWaterShell> createState() => _LiquidWaterShellState();
-}
-
-class _LiquidWaterShellState extends ConsumerState<_LiquidWaterShell>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _waterCtrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _waterCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3600),
-    )..repeat();
-  }
-
-  @override
-  void dispose() {
-    _waterCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final reduced = MotionAccessibility.isReduced(context, ref);
     final mq = MediaQuery.of(context);
 
     return Stack(
       children: [
         Positioned.fill(
-          child: RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _waterCtrl,
-              builder: (_, __) => CustomPaint(
-                painter: LiquidBackgroundPainter(
-                  reduced ? 0.25 : _waterCtrl.value,
-                  isDark: isDark,
-                ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: isDark
+                    ? const [Color(0xFF071426), Color(0xFF10233D), Color(0xFF071426)]
+                    : const [Color(0xFFF8FAFC), Color(0xFFE0F2FE), Color(0xFFF0F9FF)],
               ),
             ),
           ),
@@ -139,12 +115,12 @@ class _LiquidWaterShellState extends ConsumerState<_LiquidWaterShell>
               ),
               child: const Center(child: GlobalDynamicIslandOverlay()),
             ),
-            if (widget.child != null)
+            if (child != null)
               Expanded(
                 child: MediaQuery.removePadding(
                   context: context,
                   removeTop: true,
-                  child: widget.child!,
+                  child: child!,
                 ),
               ),
           ],

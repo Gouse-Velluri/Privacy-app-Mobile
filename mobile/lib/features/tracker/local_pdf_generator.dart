@@ -1,18 +1,30 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-/// Generates a complete, research-accurate Privacy AI PDF report directly on-device
-/// when the backend PDF endpoint is temporarily unavailable.
-class LocalPdfGenerator {
-  static Future<Uint8List> buildReport({
-    required String predictionId,
-    required Map<String, dynamic>? prediction,
-    required List<Map<String, dynamic>> recommendations,
-    String? appName,
-    String? appCategory,
-  }) async {
-    final doc = pw.Document(title: 'Privacy AI — Privacy Assessment Report');
+class _PdfRequest {
+  final String predictionId;
+  final Map<String, dynamic>? prediction;
+  final List<Map<String, dynamic>> recommendations;
+  final String? appName;
+  final String? appCategory;
+
+  _PdfRequest({
+    required this.predictionId,
+    required this.prediction,
+    required this.recommendations,
+    this.appName,
+    this.appCategory,
+  });
+}
+
+Future<Uint8List> _buildPdfInIsolate(_PdfRequest req) async {
+  final predictionId = req.predictionId;
+  final prediction = req.prediction;
+  final recommendations = req.recommendations;
+  final appName = req.appName;
+  final appCategory = req.appCategory;
+  final doc = pw.Document(title: 'Privacy AI — Privacy Assessment Report');
 
     final predClass = prediction?['predicted_class_name']?.toString() ?? 'Unavailable';
     final modelAlgo = prediction?['model_algorithm']?.toString() ?? 'ML Model';
@@ -124,5 +136,27 @@ class LocalPdfGenerator {
     );
 
     return doc.save();
+}
+
+/// Generates a complete, research-accurate Privacy AI PDF report in a background
+/// Dart isolate so the UI thread stays smooth at 60/120 Hz.
+class LocalPdfGenerator {
+  static Future<Uint8List> buildReport({
+    required String predictionId,
+    required Map<String, dynamic>? prediction,
+    required List<Map<String, dynamic>> recommendations,
+    String? appName,
+    String? appCategory,
+  }) {
+    return compute(
+      _buildPdfInIsolate,
+      _PdfRequest(
+        predictionId: predictionId,
+        prediction: prediction,
+        recommendations: recommendations,
+        appName: appName,
+        appCategory: appCategory,
+      ),
+    );
   }
 }
