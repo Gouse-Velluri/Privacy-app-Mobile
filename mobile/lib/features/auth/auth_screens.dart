@@ -9,6 +9,7 @@ import '../../core/widgets/animated_shield.dart';
 import '../../core/widgets/liquid_glass_sphere.dart';
 import '../../core/widgets/liquid_glass_surface.dart';
 import '../../core/widgets/liquid_water_effects.dart';
+import '../../core/widgets/ocean_intro_painter.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -25,8 +26,11 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+class _SplashScreenState extends ConsumerState<SplashScreen> with TickerProviderStateMixin {
   late final AnimationController _seq;
+  late final AnimationController _oceanCtrl;
+  bool _canSkip = false;
+  bool _navigated = false;
 
   @override
   void initState() {
@@ -35,13 +39,31 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       vsync: this,
       duration: const Duration(milliseconds: 2800),
     )..forward();
+    _oceanCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3800),
+    )..repeat();
     _init();
   }
 
   @override
   void dispose() {
     _seq.dispose();
+    _oceanCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _navigateNext(bool restored) async {
+    if (_navigated || !mounted) return;
+    _navigated = true;
+    if (restored) {
+      final consent = ref.read(authProvider).consent;
+      final hasConsent = (consent?['assessment_collection_consented'] == true) &&
+          (consent?['ml_processing_consented'] == true);
+      context.go(hasConsent ? '/dashboard' : '/consent');
+    } else {
+      context.go('/onboarding');
+    }
   }
 
   Future<void> _init() async {
@@ -54,144 +76,126 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
             );
       }
     });
-    await Future.delayed(const Duration(milliseconds: 1400));
+    await Future.delayed(const Duration(milliseconds: 1100));
+    if (mounted) setState(() => _canSkip = true);
+    await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
     final restored = await ref.read(authProvider.notifier).tryRestoreSession();
-    await Future.delayed(const Duration(milliseconds: 1600));
+    await Future.delayed(const Duration(milliseconds: 1450));
     if (!mounted) return;
     ref.read(liveNotificationProvider.notifier).emit(
           title: restored ? 'Welcome back' : 'Privacy AI is ready',
           detail: restored ? 'Session restored securely' : 'Ready to sign in',
           type: restored ? LiveEventType.authSuccess : LiveEventType.init,
         );
-    await Future.delayed(const Duration(milliseconds: 450));
-    if (!mounted) return;
-    if (restored) {
-      final consent = ref.read(authProvider).consent;
-      final hasConsent = (consent?['assessment_collection_consented'] == true) &&
-          (consent?['ml_processing_consented'] == true);
-      context.go(hasConsent ? '/dashboard' : '/consent');
-    } else {
-      context.go('/onboarding');
-    }
+    await Future.delayed(const Duration(milliseconds: 350));
+    await _navigateNext(restored);
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final logoScale = CurvedAnimation(
+    final collisionAnim = CurvedAnimation(
       parent: _seq,
-      curve: const Interval(0.0, 0.35, curve: Curves.easeOutCubic),
+      curve: const Interval(0.0, 0.52, curve: Curves.easeOutCubic),
     );
     final titleFade = CurvedAnimation(
       parent: _seq,
-      curve: const Interval(0.28, 0.68, curve: Curves.easeOutCubic),
-    );
-    final waveProgress = CurvedAnimation(
-      parent: _seq,
-      curve: const Interval(0.60, 1.0, curve: Curves.easeOutCubic),
+      curve: const Interval(0.45, 0.85, curve: Curves.easeOutCubic),
     );
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            // Expanding liquid-glass wave transition
-            Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedBuilder(
-                  animation: waveProgress,
-                  builder: (_, __) {
-                    final v = waveProgress.value;
-                    if (v <= 0.01) return const SizedBox.shrink();
-                    return Center(
-                      child: Container(
-                        width: 140 + v * 520,
-                        height: 140 + v * 520,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: (1 - v) * 0.35),
-                            width: 1.8,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+      backgroundColor: const Color(0xFF071426),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _oceanCtrl,
+                builder: (_, __) => CustomPaint(
+                  painter: OceanWavePainter(_oceanCtrl.value),
                 ),
               ),
             ),
-
-            // Main centered composition
-            Padding(
+          ),
+          SafeArea(
+            child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const SizedBox(height: 54),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _canSkip
+                        ? TextButton(
+                            onPressed: () async {
+                              final restored = ref.read(authProvider).isAuthenticated;
+                              await _navigateNext(restored);
+                            },
+                            child: const Text(
+                              'Skip →',
+                              style: TextStyle(color: Color(0xFF38BDF8), fontWeight: FontWeight.w600),
+                            ),
+                          )
+                        : const SizedBox(height: 36),
+                  ),
 
-                  // Water Droplet Logo + Animated PRIVACY AI Typography
+                  // Scene 2 & 3: P + A Collision -> PA Monogram + PRIVACY AI reveal
                   Column(
                     children: [
-                      ScaleTransition(
-                        scale: Tween<double>(begin: 0.52, end: 1.0).animate(logoScale),
-                        child: FadeTransition(
-                          opacity: logoScale,
-                          child: const AnimatedWaterDrop(size: 162),
+                      AnimatedBuilder(
+                        animation: Listenable.merge([collisionAnim, _oceanCtrl]),
+                        builder: (_, __) => PaMonogramWidget(
+                          collisionProgress: collisionAnim.value,
+                          ringRotation: _oceanCtrl.value,
                         ),
                       ),
-                      const SizedBox(height: 18),
+                      const SizedBox(height: 22),
                       AnimatedBuilder(
                         animation: titleFade,
                         builder: (_, __) => Opacity(
                           opacity: titleFade.value,
-                          child: Transform.scale(
-                            scale: 0.94 + 0.06 * titleFade.value,
-                            child: Column(
-                              children: [
-                                Wrap(
-                                  alignment: WrapAlignment.center,
-                                  children: List.generate('PRIVACY AI'.length, (i) {
-                                    final ch = 'PRIVACY AI'[i];
-                                    final charStart = i * 0.06;
-                                    final charProgress = ((titleFade.value - charStart) / 0.45).clamp(0.0, 1.0);
-                                    return Opacity(
-                                      opacity: charProgress,
-                                      child: Transform.translate(
-                                        offset: Offset(0, (1 - charProgress) * 8),
-                                        child: Text(
-                                          ch,
-                                          style: TextStyle(
-                                            color: isDark ? Colors.white : const Color(0xFF20232A),
-                                            fontSize: 32,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 1.8,
-                                          ),
+                          child: Column(
+                            children: [
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                children: List.generate('PRIVACY AI'.length, (i) {
+                                  final ch = 'PRIVACY AI'[i];
+                                  final charStart = i * 0.05;
+                                  final charProgress = ((titleFade.value - charStart) / 0.45).clamp(0.0, 1.0);
+                                  return Opacity(
+                                    opacity: charProgress,
+                                    child: Transform.translate(
+                                      offset: Offset(0, (1 - charProgress) * 8),
+                                      child: Text(
+                                        ch,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 32,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 2.0,
                                         ),
                                       ),
-                                    );
-                                  }),
+                                    ),
+                                  );
+                                }),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'INTELLIGENT PRIVACY PROTECTION',
+                                style: TextStyle(
+                                  color: Color(0xFF93C5FD),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 2.0,
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'INTELLIGENT PRIVACY PROTECTION',
-                                  style: TextStyle(
-                                    color: isDark ? AppColors.mistGrey : AppColors.lightMutedText,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 2.0,
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ],
                   ),
 
-                  // Subtle bottom progress pill
                   SizedBox(
                     width: 140,
                     child: AnimatedBuilder(
@@ -202,9 +206,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                           value: _seq.value,
                           minHeight: 3.5,
                           backgroundColor: Colors.white.withValues(alpha: 0.14),
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            isDark ? Colors.white.withValues(alpha: 0.82) : AppColors.graphite,
-                          ),
+                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF38BDF8)),
                         ),
                       ),
                     ),
@@ -212,8 +214,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

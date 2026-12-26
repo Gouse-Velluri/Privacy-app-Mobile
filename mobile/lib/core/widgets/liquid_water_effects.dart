@@ -149,7 +149,7 @@ class LiquidBackgroundPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? const [Color(0xFF0B2545), Color(0xFF13315C), Color(0xFF0B2545)]
+            ? const [Color(0xFF071426), Color(0xFF10233D), Color(0xFF071426)]
             : const [Color(0xFFF8FAFC), Color(0xFFE0F2FE), Color(0xFFF0F9FF), Color(0xFFF8FAFC)],
       ).createShader(rect);
     canvas.drawRect(rect, bgPaint);

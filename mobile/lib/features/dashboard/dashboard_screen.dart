@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/notifications/live_notification_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/liquid_glass_sphere.dart';
 import '../../core/widgets/liquid_glass_surface.dart';
@@ -33,6 +34,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final flow = ref.watch(assessmentProvider);
+    final notifState = ref.watch(liveNotificationProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final name = auth.user?['display_name'] ?? 'Privacy Explorer';
@@ -107,9 +109,9 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     ],
                   ),
                   AnimatedNotificationBadge(
-                    count: (totalRecs - completedRecs).clamp(0, 99),
+                    count: notifState.unreadCount,
                     child: GestureDetector(
-                      onTap: () => context.push('/settings/notifications'),
+                      onTap: () => _openNotificationCentre(context, ref),
                       child: const LiquidGlassIconBadge(icon: Icons.notifications_none_rounded, size: 42),
                     ),
                   ),
@@ -302,6 +304,94 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         ),
       ),
       bottomNavigationBar: const AnimatedBottomNavigation(currentIndex: 0),
+    );
+  }
+
+  void _openNotificationCentre(BuildContext context, WidgetRef ref) {
+    PremiumBottomSheet.show(
+      context: context,
+      child: Consumer(
+        builder: (ctx, sheetRef, _) {
+          final live = sheetRef.watch(liveNotificationProvider);
+          final notifier = sheetRef.read(liveNotificationProvider.notifier);
+          return SizedBox(
+            height: 380,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Notifications (${live.unreadCount} unread)',
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    ),
+                    Row(
+                      children: [
+                        if (live.unreadCount > 0)
+                          TextButton(
+                            onPressed: notifier.markAllRead,
+                            child: const Text('Mark All Read'),
+                          ),
+                        IconButton(
+                          icon: const Icon(Icons.settings_outlined, size: 20),
+                          onPressed: () {
+                            Navigator.pop(ctx);
+                            context.push('/settings/notifications');
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const Divider(height: 1),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: live.history.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No notifications yet.',
+                            style: TextStyle(color: AppColors.mutedSilver),
+                          ),
+                        )
+                      : ListView.separated(
+                          itemCount: live.history.length,
+                          separatorBuilder: (_, __) => const SizedBox(height: 8),
+                          itemBuilder: (_, i) {
+                            final item = live.history[i];
+                            return Dismissible(
+                              key: ValueKey(item.id),
+                              onDismissed: (_) => notifier.dismiss(item.id),
+                              child: ListTile(
+                                dense: true,
+                                tileColor: item.read
+                                    ? Colors.transparent
+                                    : AppColors.royalBlue.withValues(alpha: 0.08),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                leading: Icon(
+                                  item.read ? Icons.mark_email_read_outlined : Icons.circle,
+                                  size: item.read ? 18 : 10,
+                                  color: item.read ? AppColors.mutedSilver : AppColors.royalBlue,
+                                ),
+                                title: Text(
+                                  item.title,
+                                  style: TextStyle(
+                                    fontWeight: item.read ? FontWeight.w500 : FontWeight.w700,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                                subtitle: Text(item.detail, style: const TextStyle(fontSize: 12)),
+                                onTap: () => notifier.markRead(item.id),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

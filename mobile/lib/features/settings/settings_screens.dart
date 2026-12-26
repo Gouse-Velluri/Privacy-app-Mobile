@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../core/motion/motion_config.dart';
+import '../../core/notifications/assessment_reminder_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pg_widgets.dart';
@@ -209,6 +210,42 @@ class _NotificationSettingsScreenState extends ConsumerState<NotificationSetting
                     ],
                   ),
                 ),
+                const SizedBox(height: 14),
+                PgCard(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SwitchListTile(
+                        title: const Text('5-Minute Assessment Reminder — Test Mode',
+                            style: TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: const Text(
+                          'Issues a reminder every 5 minutes while active. (Android OS does not guarantee 5-minute background intervals without FCM server push.)',
+                          style: TextStyle(fontSize: 12),
+                        ),
+                        value: ref.watch(assessmentReminderProvider),
+                        activeThumbColor: AppColors.royalBlue,
+                        onChanged: (v) async {
+                          final ok = await ref.read(assessmentReminderProvider.notifier).setEnabled(v);
+                          if (!ok && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please allow Android notification permission first.')),
+                            );
+                          }
+                        },
+                      ),
+                      if (ref.watch(assessmentReminderProvider))
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: PgSecondaryButton(
+                            label: 'Trigger Test Reminder Now',
+                            icon: Icons.notifications_active_outlined,
+                            onPressed: () => ref.read(assessmentReminderProvider.notifier).triggerTestNow(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ],
             ),
     );
@@ -244,12 +281,13 @@ class UserProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Appearance Theme', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.electricEmerald)),
+                const Text('Appearance Theme', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.royalBlue)),
                 const SizedBox(height: 8),
                 SegmentedButton<ThemeMode>(
                   segments: const [
-                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 16), label: Text('Cyber Dark')),
-                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 16), label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 15), label: Text('Light')),
+                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 15), label: Text('Dark')),
+                    ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.brightness_auto_rounded, size: 15), label: Text('System')),
                   ],
                   selected: {ref.watch(themeModeProvider)},
                   onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).setMode(s.first),

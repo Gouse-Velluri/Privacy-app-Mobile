@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum LiveEventType {
   init,
@@ -39,6 +40,24 @@ class LiveAppNotification {
         timestamp: timestamp,
         read: read ?? this.read,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'detail': detail,
+        'type': type.index,
+        'timestamp': timestamp.toIso8601String(),
+        'read': read,
+      };
+
+  factory LiveAppNotification.fromJson(Map<String, dynamic> j) => LiveAppNotification(
+        id: j['id']?.toString() ?? '',
+        title: j['title']?.toString() ?? '',
+        detail: j['detail']?.toString() ?? '',
+        type: LiveEventType.values[(j['type'] as int? ?? 0).clamp(0, LiveEventType.values.length - 1)],
+        timestamp: DateTime.tryParse(j['timestamp']?.toString() ?? '') ?? DateTime.now(),
+        read: j['read'] == true,
+      );
 }
 
 class LiveNotificationState {
@@ -75,8 +94,32 @@ class LiveNotificationState {
 }
 
 class LiveNotificationNotifier extends StateNotifier<LiveNotificationState> {
-  LiveNotificationNotifier() : super(const LiveNotificationState());
+  LiveNotificationNotifier() : super(const LiveNotificationState()) {
+    _load();
+  }
+
+  static const _prefKey = 'pg_live_notifications_v1';
   Timer? _collapseTimer;
+
+  Future<void> _load() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getStringList(_prefKey) ?? [];
+      final items = raw
+          .map((s) => LiveAppNotification.fromJson(Map<String, dynamic>.from(jsonDecode(s))))
+          .toList();
+      if (mounted && items.isNotEmpty) {
+        state = state.copyWith(history: items);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _save(List<LiveAppNotification> items) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_prefKey, items.map((e) => jsonEncode(e.toJson())).toList());
+    } catch (_) {}
+  }
 
   void emit({
     required String title,
@@ -91,13 +134,15 @@ class LiveNotificationNotifier extends StateNotifier<LiveNotificationState> {
       type: type,
       timestamp: DateTime.now(),
     );
+    final nextHistory = [item, ...state.history].take(30).toList();
     state = state.copyWith(
       status: title,
       subtitle: detail,
       currentType: type,
       islandExpanded: autoExpand ? true : state.islandExpanded,
-      history: [item, ...state.history].take(30).toList(),
+      history: nextHistory,
     );
+    _save(nextHistory);
 
     if (autoExpand) {
       _collapseTimer?.cancel();
@@ -119,16 +164,22 @@ class LiveNotificationNotifier extends StateNotifier<LiveNotificationState> {
     }
   }
 
+  void markRead(String id) {
+    final next = state.history.map((n) => n.id == id ? n.copyWith(read: true) : n).toList();
+    state = state.copyWith(history: next);
+    _save(next);
+  }
+
   void markAllRead() {
-    state = state.copyWith(
-      history: state.history.map((n) => n.copyWith(read: true)).toList(),
-    );
+    final next = state.history.map((n) => n.copyWith(read: true)).toList();
+    state = state.copyWith(history: next);
+    _save(next);
   }
 
   void dismiss(String id) {
-    state = state.copyWith(
-      history: state.history.where((n) => n.id != id).toList(),
-    );
+    final next = state.history.where((n) => n.id != id).toList();
+    state = state.copyWith(history: next);
+    _save(next);
   }
 
   @override

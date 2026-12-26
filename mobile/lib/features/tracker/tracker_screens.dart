@@ -1,11 +1,14 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
+import 'local_pdf_generator.dart';
 import 'pdf_downloader_stub.dart'
     if (dart.library.html) 'pdf_downloader_web.dart'
     if (dart.library.io) 'pdf_downloader_io.dart';
@@ -372,30 +375,124 @@ class PdfReportScreen extends ConsumerStatefulWidget {
 
 class _PdfReportScreenState extends ConsumerState<PdfReportScreen> {
   bool _downloading = false;
+  double? _progress;
   String? _savedPath;
+  String? _error;
+  bool _usedLocalFallback = false;
+  Uint8List? _pdfBytes;
+
+  bool _isValidPdf(List<int> bytes) {
+    return bytes.length > 100 &&
+        bytes[0] == 0x25 && // %
+        bytes[1] == 0x50 && // P
+        bytes[2] == 0x44 && // D
+        bytes[3] == 0x46; // F
+  }
+
+  Future<Uint8List> _fetchOrBuildPdf() async {
+    final client = ref.read(apiClientProvider);
+    Object? lastErr;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final res = await client.dio.get<List<int>>(
+          '/reports/${widget.predictionId}/pdf',
+          options: Options(
+            responseType: ResponseType.bytes,
+            sendTimeout: const Duration(seconds: 30),
+            receiveTimeout: const Duration(seconds: 60),
+          ),
+          onReceiveProgress: (rec, total) {
+            if (mounted && total > 0) {
+              setState(() => _progress = rec / total);
+            }
+          },
+        );
+        final bytes = res.data ?? [];
+        if (_isValidPdf(bytes)) {
+          _usedLocalFallback = false;
+          return Uint8List.fromList(bytes);
+        }
+        throw StateError('Invalid PDF bytes received');
+      } catch (e) {
+        lastErr = e;
+        if (attempt < 2) {
+          await Future.delayed(Duration(milliseconds: 700 * (1 << attempt)));
+        }
+      }
+    }
+
+    // Fallback: generate complete PDF on-device when local report data exists
+    final flow = ref.read(assessmentProvider);
+    final pred = flow.latestPrediction;
+    if (pred != null) {
+      _usedLocalFallback = true;
+      return LocalPdfGenerator.buildReport(
+        predictionId: widget.predictionId,
+        prediction: pred,
+        recommendations: flow.recommendations,
+        appName: flow.appNameLabel.isEmpty ? 'Mobile App' : flow.appNameLabel,
+        appCategory: flow.appCategory,
+      );
+    }
+    throw lastErr ?? StateError('Report unavailable');
+  }
 
   Future<void> _download() async {
-    setState(() => _downloading = true);
+    setState(() {
+      _downloading = true;
+      _progress = null;
+      _error = null;
+    });
     try {
-      final client = ref.read(apiClientProvider);
-      final res = await client.dio.get<List<int>>(
-        '/reports/${widget.predictionId}/pdf',
-        options: Options(responseType: ResponseType.bytes),
-      );
-      final filename = 'privacyguard_report_${widget.predictionId.substring(0, 8)}.pdf';
-      final result = await saveAndOpenPdf(res.data ?? [], filename);
+      final bytes = await _fetchOrBuildPdf();
+      final shortId = widget.predictionId.length >= 8
+          ? widget.predictionId.substring(0, 8)
+          : widget.predictionId;
+      final filename = 'privacyguard_report_$shortId.pdf';
+      final result = await saveAndOpenPdf(bytes, filename);
       if (mounted) {
         setState(() {
+          _pdfBytes = bytes;
           _savedPath = result;
           _downloading = false;
+          _progress = 1.0;
         });
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _downloading = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Download failed: $e')));
+        setState(() {
+          _downloading = false;
+          _error = 'Unable to download or generate PDF report. Tap Retry.';
+        });
       }
     }
+  }
+
+  Future<void> _previewPdf() async {
+    setState(() {
+      _downloading = true;
+      _error = null;
+    });
+    try {
+      final bytes = _pdfBytes ?? await _fetchOrBuildPdf();
+      if (mounted) setState(() => _pdfBytes = bytes);
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'PDF preview failed. Tap Retry.');
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    try {
+      final bytes = _pdfBytes ?? await _fetchOrBuildPdf();
+      if (mounted) setState(() => _pdfBytes = bytes);
+      final shortId = widget.predictionId.length >= 8
+          ? widget.predictionId.substring(0, 8)
+          : widget.predictionId;
+      await Printing.sharePdf(bytes: bytes, filename: 'privacyguard_report_$shortId.pdf');
+    } catch (_) {}
   }
 
   @override
@@ -405,60 +502,91 @@ class _PdfReportScreenState extends ConsumerState<PdfReportScreen> {
     final rest = (100 - prob).clamp(0.0, 100.0);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Report & Visual Summary')),
-      body: Padding(
+      appBar: const CustomAppBar(title: 'Report & Visual Summary'),
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            PgCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Assessment Visual Report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  const Text('Includes predicted behavior, SHAP feature contributions, recommendations, and research disclaimers.'),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 170,
-                    child: PieChart(
-                      PieChartData(
-                        centerSpaceRadius: 38,
-                        sectionsSpace: 3,
-                        sections: [
-                          PieChartSectionData(
-                            value: prob,
-                            title: '${prob.toStringAsFixed(0)}%\nProtect',
-                            color: AppColors.electricLavender,
-                            radius: 52,
-                            titleStyle: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          PieChartSectionData(
-                            value: rest,
-                            title: '${rest.toStringAsFixed(0)}%\nRisk',
-                            color: AppColors.lemonYellow,
-                            radius: 48,
-                            titleStyle: const TextStyle(color: AppColors.primaryText, fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
+        children: [
+          PgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Assessment Visual Report', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                const Text('Includes predicted behavior, SHAP feature contributions, recommendations, and research disclaimers.'),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 170,
+                  child: PieChart(
+                    PieChartData(
+                      centerSpaceRadius: 38,
+                      sectionsSpace: 3,
+                      sections: [
+                        PieChartSectionData(
+                          value: prob,
+                          title: '${prob.toStringAsFixed(0)}%\nProtect',
+                          color: AppColors.royalBlue,
+                          radius: 52,
+                          titleStyle: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                        PieChartSectionData(
+                          value: rest,
+                          title: '${rest.toStringAsFixed(0)}%\nRisk',
+                          color: AppColors.accentYellow,
+                          radius: 48,
+                          titleStyle: const TextStyle(color: AppColors.navy, fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ],
                     ),
                   ),
-                  if (_savedPath != null) ...[
-                    const SizedBox(height: 10),
-                    Text('Saved: $_savedPath', style: const TextStyle(color: AppColors.success, fontSize: 12)),
-                  ],
+                ),
+                if (_downloading) ...[
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(value: _progress),
                 ],
+                if (_savedPath != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    _usedLocalFallback
+                        ? 'Generated locally on device & saved: $_savedPath'
+                        : 'Downloaded & saved: $_savedPath',
+                    style: const TextStyle(color: AppColors.success, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 12.5)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          PgPrimaryButton(
+            label: _error != null ? 'Retry PDF Download' : 'Download & Open PDF Report',
+            icon: Icons.download_rounded,
+            loading: _downloading,
+            onPressed: _download,
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: PgSecondaryButton(
+                  label: 'Preview PDF',
+                  icon: Icons.preview_rounded,
+                  onPressed: _downloading ? null : _previewPdf,
+                ),
               ),
-            ),
-            const Spacer(),
-            PgPrimaryButton(
-              label: 'Download & Open PDF Report',
-              icon: Icons.download_rounded,
-              loading: _downloading,
-              onPressed: _download,
-            ),
-          ],
-        ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: PgSecondaryButton(
+                  label: 'Share PDF',
+                  icon: Icons.share_rounded,
+                  onPressed: _downloading ? null : _sharePdf,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
