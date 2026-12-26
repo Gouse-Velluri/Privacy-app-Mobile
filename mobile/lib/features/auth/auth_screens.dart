@@ -5,6 +5,8 @@ import '../../core/config/app_config.dart';
 import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
+import '../../core/widgets/liquid_glass_sphere.dart';
+import '../../core/widgets/liquid_glass_surface.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -281,73 +283,115 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 20),
-              Center(child: AnimatedHeroLogo(size: 120, animate: !effectiveMotionConfig(context, ref).isReduced)),
-              const SizedBox(height: 24),
-              Text('Welcome Back', style: Theme.of(context).textTheme.headlineLarge),
-              const SizedBox(height: 6),
-              const Text('Sign in to access your privacy assessments & SHAP insights.'),
-              const SizedBox(height: 24),
-              TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _passCtrl,
-                obscureText: _obscure,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  suffixIcon: IconButton(
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                    onPressed: () => setState(() => _obscure = !_obscure),
+        child: Center(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            child: Column(
+              children: [
+                const LiquidGlassSphere(size: 132, showShield: true),
+                const SizedBox(height: 10),
+                Text(
+                  'PRIVACY AI',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.4,
+                    color: isDark ? Colors.white : AppColors.deepCharcoal,
                   ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => _showForgotPasswordDialog(context, ref),
-                  child: const Text('Forgot Password?'),
+                const SizedBox(height: 4),
+                Text(
+                  'Sign in to continue to your private workspace',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: isDark ? AppColors.mistGrey : AppColors.lightMutedText,
+                  ),
                 ),
-              ),
-              if (auth.error != null) ...[
-                const SizedBox(height: 12),
-                Text(auth.error!, style: const TextStyle(color: AppColors.error)),
-              ],
-              const SizedBox(height: 24),
-              PgPrimaryButton(
-                label: 'Sign In',
-                loading: auth.loading,
-                onPressed: () async {
-                  final ok = await ref.read(authProvider.notifier).login(_emailCtrl.text.trim(), _passCtrl.text);
-                  if (ok && context.mounted) {
-                    final consent = ref.read(authProvider).consent;
-                    final hasConsent = consent?['assessment_collection_consented'] == true;
-                    context.go(hasConsent ? '/dashboard' : '/consent');
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-              PgSecondaryButton(
-                label: 'Create New Account',
-                onPressed: () => context.go('/register'),
-              ),
-              if (!AppConfig.isProduction) ...[
-                const SizedBox(height: 16),
-                Center(
-                  child: TextButton.icon(
+                const SizedBox(height: 24),
+                LiquidGlassContainer(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      LiquidGlassTextField(
+                        controller: _emailCtrl,
+                        label: 'Email Address',
+                        icon: Icons.mail_outline_rounded,
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      const SizedBox(height: 14),
+                      LiquidGlassTextField(
+                        controller: _passCtrl,
+                        label: 'Password',
+                        icon: Icons.lock_outline_rounded,
+                        obscureText: _obscure,
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                            size: 19,
+                            color: isDark ? Colors.white.withValues(alpha: 0.72) : AppColors.graphite,
+                          ),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => _showForgotPasswordDialog(context, ref),
+                          child: Text(
+                            'Forgot Password?',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: isDark ? AppColors.softBlue : AppColors.graphite,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (auth.error != null) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            auth.error!,
+                            style: const TextStyle(color: AppColors.error, fontSize: 12.5, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      LiquidGlassButton(
+                        label: 'Sign In',
+                        loading: auth.loading,
+                        onPressed: () async {
+                          final ok = await ref.read(authProvider.notifier).login(_emailCtrl.text.trim(), _passCtrl.text);
+                          if (ok && context.mounted) {
+                            final consent = ref.read(authProvider).consent;
+                            final hasConsent = consent?['assessment_collection_consented'] == true;
+                            context.go(hasConsent ? '/dashboard' : '/consent');
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      LiquidGlassButton(
+                        label: 'Create Account',
+                        primary: false,
+                        onPressed: () => context.go('/register'),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!AppConfig.isProduction) ...[
+                  const SizedBox(height: 14),
+                  TextButton.icon(
                     icon: const Icon(Icons.dns_outlined, size: 16, color: AppColors.mutedSilver),
                     label: const Text('Dev Server Settings', style: TextStyle(color: AppColors.mutedSilver)),
                     onPressed: () => _showServerDialog(context, ref),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -425,39 +469,44 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
-    final motion = effectiveMotionConfig(context, ref);
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            PgStaggerIn(
-              index: 0,
-              child: AnimatedHeroLogo(size: 110, animate: !motion.isReduced),
-            ),
-            const SizedBox(height: 16),
-            PgStaggerIn(
-              index: 1,
-              child: PgCard(
+      appBar: const CustomAppBar(title: 'Create Account'),
+      body: Center(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+          child: Column(
+            children: [
+              const LiquidGlassSphere(size: 112, showShield: true),
+              const SizedBox(height: 18),
+              LiquidGlassContainer(
                 child: Column(
                   children: [
-                    TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Display Name')),
-                    const SizedBox(height: 16),
-                    TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email')),
-                    const SizedBox(height: 16),
-                    TextField(
+                    LiquidGlassTextField(
+                      controller: _nameCtrl,
+                      label: 'Display Name',
+                      icon: Icons.person_outline_rounded,
+                    ),
+                    const SizedBox(height: 14),
+                    LiquidGlassTextField(
+                      controller: _emailCtrl,
+                      label: 'Email Address',
+                      icon: Icons.mail_outline_rounded,
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    const SizedBox(height: 14),
+                    LiquidGlassTextField(
                       controller: _passCtrl,
+                      label: 'Password (min 8 chars)',
+                      icon: Icons.lock_outline_rounded,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password (min 8 chars)'),
                     ),
                     if (auth.error != null) ...[
                       const SizedBox(height: 12),
-                      Text(auth.error!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w600)),
+                      Text(auth.error!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w500)),
                     ],
-                    const SizedBox(height: 22),
-                    PgPrimaryButton(
+                    const SizedBox(height: 20),
+                    LiquidGlassButton(
                       label: 'Register & Review Consent',
                       loading: auth.loading,
                       onPressed: () async {
@@ -472,17 +521,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 14),
-            PgStaggerIn(
-              index: 2,
-              child: PgSecondaryButton(
+              const SizedBox(height: 14),
+              LiquidGlassButton(
                 label: 'Already have an account? Sign In',
+                primary: false,
                 icon: Icons.login_rounded,
                 onPressed: () => context.go('/login'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
