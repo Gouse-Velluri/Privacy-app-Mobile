@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -92,7 +93,18 @@ class UserProfileScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Animation Performance Mode', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.lightLavender)),
+                const Text('Appearance Theme', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.electricEmerald)),
+                const SizedBox(height: 8),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_rounded, size: 16), label: Text('Cyber Dark')),
+                    ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_rounded, size: 16), label: Text('Light')),
+                  ],
+                  selected: {ref.watch(themeModeProvider)},
+                  onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).setMode(s.first),
+                ),
+                const SizedBox(height: 14),
+                const Text('Animation Performance Mode', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.electricPurple)),
                 const SizedBox(height: 8),
                 SegmentedButton<MotionPerformanceMode>(
                   segments: const [
@@ -107,6 +119,11 @@ class UserProfileScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.sensors_rounded, color: AppColors.electricEmerald),
+            title: const Text('Device Privacy Hub (Camera / Mic / Location)'),
+            onTap: () => context.push('/device-privacy'),
+          ),
           ListTile(
             leading: const Icon(Icons.verified_user_outlined, color: AppColors.lightLavender),
             title: const Text('Consent Management'),

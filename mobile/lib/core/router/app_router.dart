@@ -4,6 +4,7 @@ import '../../features/analytics/analytics_screen.dart';
 import '../../features/assessment/assessment_screens.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/dashboard/dashboard_screen.dart';
+import '../../features/device_privacy/device_privacy_screens.dart';
 import '../../features/prediction/prediction_screens.dart';
 import '../../features/settings/settings_screens.dart';
 import '../../features/tracker/tracker_screens.dart';
@@ -45,5 +46,9 @@ final appRouter = GoRouter(
     GoRoute(path: '/settings/deletion', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const AccountDeletionScreen())),
     GoRoute(path: '/settings/help', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const HelpSupportScreen())),
     GoRoute(path: '/settings/about', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const AboutAppScreen())),
+    GoRoute(path: '/device-privacy', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const DevicePrivacyDashboardScreen())),
+    GoRoute(path: '/device-privacy/camera', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const CameraAccessScreen())),
+    GoRoute(path: '/device-privacy/location', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const LocationAccessScreen())),
+    GoRoute(path: '/device-privacy/microphone', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const MicrophoneAccessScreen())),
   ],
 );

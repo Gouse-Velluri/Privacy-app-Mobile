@@ -5,6 +5,7 @@ import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
 import '../../core/widgets/pg_widgets.dart';
+import '../device_privacy/privacy_live_island.dart';
 import '../providers/app_providers.dart';
 
 /// 6. User Home Dashboard Screen
@@ -83,17 +84,19 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                       ),
                     ],
                   ),
-                  IconButton(
-                    onPressed: () => context.push('/settings/notifications'),
-                    icon: const Icon(Icons.notifications_outlined, color: AppColors.electricLavender),
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.8),
-                      side: const BorderSide(color: AppColors.border),
+                  AnimatedNotificationBadge(
+                    count: totalRecs - completedRecs,
+                    child: NeonIconButton(
+                      icon: Icons.notifications_outlined,
+                      tooltip: 'Notifications',
+                      onPressed: () => context.push('/settings/notifications'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              const PrivacyLiveIsland(),
+              const SizedBox(height: 16),
               PgStaggerIn(
                 index: 0,
                 child: PgCard(
@@ -172,11 +175,14 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                             const Text('Actions Done', style: TextStyle(fontSize: 12)),
                           ],
                         ),
-                        AnimatedProgressRing(
+                        CircularProgressWidget(
                           progress: actionPct,
-                          size: 46,
-                          color: AppColors.success,
-                          centerLabel: '${(actionPct * 100).round()}%',
+                          size: 48,
+                          color: AppColors.electricEmerald,
+                          center: Text(
+                            '${(actionPct * 100).round()}%',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ],
                     ),
@@ -185,6 +191,13 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               ],
             ),
             const SizedBox(height: 16),
+            _QuickTile(
+              icon: Icons.sensors_rounded,
+              title: 'Device Privacy Hub',
+              subtitle: 'Camera, Location & Microphone permissions',
+              onTap: () => context.push('/device-privacy'),
+            ),
+            const SizedBox(height: 10),
             _QuickTile(
               icon: Icons.checklist_rounded,
               title: 'Privacy Action & App Checklists',
