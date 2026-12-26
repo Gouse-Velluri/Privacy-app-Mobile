@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/animated_shield.dart';
 import '../../core/widgets/cyber_3d_visuals.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../device_privacy/privacy_live_island.dart';
+import '../gaming/cyber_guardian_3d.dart';
+import '../gaming/gaming_state.dart';
 import '../providers/app_providers.dart';
 
-/// 6. User Home Dashboard Screen
+/// Free Fire-Inspired AAA 3D Cyber Guardian Gaming Lobby
 class HomeDashboardScreen extends ConsumerStatefulWidget {
   const HomeDashboardScreen({super.key});
 
@@ -28,6 +30,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
     await Future.wait([
       ref.read(assessmentProvider.notifier).loadHistory(),
       ref.read(assessmentProvider.notifier).loadRecommendations(),
+      ref.read(gamingProvider.notifier).refreshSavedCount(),
     ]);
   }
 
@@ -35,239 +38,305 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
     final flow = ref.watch(assessmentProvider);
-    final motion = effectiveMotionConfig(context, ref);
-    final name = auth.user?['display_name'] ?? 'Privacy Explorer';
+    final g = ref.watch(gamingProvider);
+    final gNotifier = ref.read(gamingProvider.notifier);
+
+    final name = auth.user?['display_name'] ?? 'Cyber Guardian';
     final completedRecs = flow.recommendations.where((r) => r['is_completed'] == true).length;
     final totalRecs = flow.recommendations.length;
-    final actionPct = totalRecs > 0 ? completedRecs / totalRecs : 0.0;
-
-    final initials = name.trim().isNotEmpty
-        ? name.trim().split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase()
-        : 'PG';
+    final accent = g.theme.accent;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.electricLavender,
-          backgroundColor: Colors.white,
+          color: accent,
+          backgroundColor: const Color(0xFF151922),
           onRefresh: _refresh,
           child: ListView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             children: [
+              // 1. TOP GAMING HUD (Logo Avatar, Name, Level, XP, Notifications, Settings)
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.lavenderGradient,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
+                  GestureDetector(
+                    onTap: () => context.go('/profile'),
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: accent, width: 1.6),
+                        color: const Color(0xFF151922),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/privacyguard_hero.png',
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(Icons.shield, color: Color(0xFF00F0A0)),
                         ),
-                        child: Text(initials,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                       ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Good day!', style: TextStyle(color: AppColors.mutedSilver, fontSize: 12)),
-                          Text(name,
-                              style: const TextStyle(
-                                  color: AppColors.primaryText, fontSize: 17, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            PgBadge(text: 'LV.${g.level}', color: const Color(0xFFD5FF63)),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              g.rank.name,
+                              style: TextStyle(color: g.rank.color, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: LinearProgressIndicator(
+                                  value: g.rankProgress,
+                                  minHeight: 5,
+                                  backgroundColor: Colors.white.withValues(alpha: 0.12),
+                                  valueColor: AlwaysStoppedAnimation<Color>(accent),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   AnimatedNotificationBadge(
-                    count: totalRecs - completedRecs,
+                    count: (totalRecs - completedRecs).clamp(0, 99),
                     child: NeonIconButton(
-                      icon: Icons.notifications_outlined,
+                      icon: Icons.notifications_rounded,
+                      color: const Color(0xFF00C8FF),
                       tooltip: 'Notifications',
                       onPressed: () => context.push('/settings/notifications'),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  NeonIconButton(
+                    icon: Icons.settings_rounded,
+                    color: const Color(0xFF9B5CFF),
+                    tooltip: 'Settings',
+                    onPressed: () => context.go('/profile'),
+                  ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+
+              // 2. PRIVACY LIVE ISLAND
               const PrivacyLiveIsland(),
-              const SizedBox(height: 16),
-              PgStaggerIn(
-                index: 0,
-                child: TiltCard3D(
-                  child: GlowPulse(
-                    color: AppColors.electricEmerald,
-                    child: PgCard(
-                      selected: true,
-                      child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 12),
+
+              // 3. CENTRAL 3D CYBER GUARDIAN LOBBY STAGE
+              TiltCard3D(
+                child: PremiumGlassCard(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  glowColor: accent,
+                  child: Column(
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const PgBadge(text: 'PMT + APP CONTEXT AI'),
-                                const SizedBox(height: 10),
-                                const Text(
-                                  'Start New Privacy Assessment',
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.primaryText),
-                                ),
-                                const SizedBox(height: 6),
-                                const Text(
-                                  'Predict privacy-protection behavior and inspect exact SHAP feature drivers.',
-                                ),
-                              ],
+                          PgBadge(text: '7 ML MODELS ACTIVE', color: const Color(0xFF00F0A0)),
+                          Text(
+                            'DRAG TO ROTATE 3D',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          AnimatedShield(size: 72, animate: motion.allowContinuousFloat),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      PgPrimaryButton(
-                        label: 'Begin Assessment',
-                        icon: Icons.play_arrow_rounded,
-                        onPressed: () => context.push('/assessment/intro'),
+                      const SizedBox(height: 4),
+                      CyberGuardian3D(
+                        height: 220,
+                        accentColor: accent,
+                        onTap: () => context.push('/assessment/intro'),
+                      ),
+                      const SizedBox(height: 6),
+                      // Armour Theme Customizer Strip
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.center,
+                        children: GuardianTheme.values.map((t) {
+                          final selected = t == g.theme;
+                          return ChoiceChip(
+                            label: Text(
+                              t.label,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: selected ? const Color(0xFF08090D) : Colors.white,
+                              ),
+                            ),
+                            selected: selected,
+                            selectedColor: t.accent,
+                            backgroundColor: const Color(0xFF151922),
+                            side: BorderSide(color: t.accent.withValues(alpha: 0.55)),
+                            onSelected: (_) {
+                              HapticFeedback.selectionClick();
+                              gNotifier.setTheme(t);
+                            },
+                          );
+                        }).toList(),
                       ),
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(height: 14),
+
+              // 4. PRIMARY GAMING CTA: START PRIVACY SCAN
+              GlowPulse(
+                color: accent,
+                borderRadius: 14,
+                child: AnimatedGradientButton(
+                  label: 'START PRIVACY SCAN',
+                  icon: Icons.radar_rounded,
+                  gradient: LinearGradient(
+                    colors: [accent, const Color(0xFFD5FF63)],
                   ),
+                  onPressed: () => context.push('/assessment/intro'),
                 ),
               ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: PgCard(
-                    onTap: () => context.go('/history'),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.history_rounded, color: AppColors.electricLavender),
-                        const SizedBox(height: 8),
-                        TweenAnimationBuilder<int>(
-                          tween: IntTween(begin: 0, end: flow.history.length),
-                          duration: motion.transitionDuration,
-                          builder: (_, val, __) => Text('$val', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                        ),
-                        const Text('Assessments', style: TextStyle(fontSize: 12)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: PgCard(
-                    onTap: () => context.push('/progress'),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(Icons.check_circle_outline, color: AppColors.success),
-                            const SizedBox(height: 8),
-                            Text('$completedRecs/$totalRecs',
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                            const Text('Actions Done', style: TextStyle(fontSize: 12)),
-                          ],
-                        ),
-                        CircularProgressWidget(
-                          progress: actionPct,
-                          size: 48,
-                          color: AppColors.electricEmerald,
-                          center: Text(
-                            '${(actionPct * 100).round()}%',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+              const SizedBox(height: 14),
+
+              // 5. SIDE-BY-SIDE TACTICAL PANELS (Left: Stats/Vault | Right: Missions/AI Lab)
+              Row(
+                children: [
+                  Expanded(
+                    child: PremiumGlassCard(
+                      padding: const EdgeInsets.all(12),
+                      glowColor: const Color(0xFF00C8FF),
+                      onTap: () => context.push('/device-privacy'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Icon(Icons.folder_special_rounded, color: Color(0xFF00C8FF), size: 20),
+                              PgBadge(text: 'VAULT', color: Color(0xFF00C8FF)),
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Text(
+                            '${g.savedMediaCount} Saved',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                          ),
+                          const Text(
+                            'Photos • Audio • GPS',
+                            style: TextStyle(color: AppColors.mutedSilver, fontSize: 11),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _QuickTile(
-              icon: Icons.sensors_rounded,
-              title: 'Device Privacy Hub',
-              subtitle: 'Camera, Location & Microphone permissions',
-              onTap: () => context.push('/device-privacy'),
-            ),
-            const SizedBox(height: 10),
-            _QuickTile(
-              icon: Icons.checklist_rounded,
-              title: 'Privacy Action & App Checklists',
-              subtitle: 'Track self-reported privacy improvements',
-              onTap: () => context.go('/checklist'),
-            ),
-            const SizedBox(height: 10),
-            _QuickTile(
-              icon: Icons.menu_book_rounded,
-              title: 'Privacy Learning Centre',
-              subtitle: 'Understand PMT, permissions, and SHAP',
-              onTap: () => context.push('/learn'),
-            ),
-              const SizedBox(height: 10),
-              _QuickTile(
-                icon: Icons.analytics_outlined,
-                title: 'AI Analytics & 7-Model Lab',
-                subtitle: 'Model metrics, ROC-AUC & PMT radar chart',
-                onTap: () => context.push('/analytics'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PremiumGlassCard(
+                      padding: const EdgeInsets.all(12),
+                      glowColor: const Color(0xFFFF8A26),
+                      onTap: () => context.go('/missions'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Icon(Icons.emoji_events_rounded, color: Color(0xFFFF8A26), size: 20),
+                              PgBadge(text: 'MISSIONS', color: Color(0xFFFF8A26)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${g.xp} XP',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            '${g.claimedMissions.length}/${kMissions.length} Claimed',
+                            style: const TextStyle(color: AppColors.mutedSilver, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
-              _QuickTile(
-                icon: Icons.compare_arrows_rounded,
-              title: 'Compare Assessments',
-              subtitle: 'Previous vs current behavior scores',
-              onTap: () => context.push('/compare'),
-            ),
-          ],
+
+              Row(
+                children: [
+                  Expanded(
+                    child: PremiumGlassCard(
+                      padding: const EdgeInsets.all(12),
+                      glowColor: const Color(0xFF9B5CFF),
+                      onTap: () => context.go('/analytics'),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.auto_graph_rounded, color: Color(0xFF9B5CFF), size: 20),
+                          SizedBox(height: 6),
+                          Text('7-Model AI Lab', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text('ROC-AUC & SHAP', style: TextStyle(color: AppColors.mutedSilver, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: PremiumGlassCard(
+                      padding: const EdgeInsets.all(12),
+                      glowColor: const Color(0xFF00F0A0),
+                      onTap: () => context.push('/history'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(Icons.history_rounded, color: Color(0xFF00F0A0), size: 20),
+                          const SizedBox(height: 6),
+                          Text('${flow.history.length} Scans',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          const Text('History & Compare',
+                              style: TextStyle(color: AppColors.mutedSilver, fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-      ),
-      bottomNavigationBar: const PgBottomNav(currentIndex: 0),
-    );
-  }
-}
-
-class _QuickTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _QuickTile({required this.icon, required this.title, required this.subtitle, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return PgCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, color: AppColors.lightLavender, size: 28),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primaryText)),
-                Text(subtitle, style: const TextStyle(fontSize: 12)),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right, color: AppColors.mutedSilver),
-        ],
-      ),
+      bottomNavigationBar: const AnimatedBottomNavigation(currentIndex: 0),
     );
   }
 }

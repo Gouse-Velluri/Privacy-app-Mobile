@@ -1065,15 +1065,15 @@ class AnimatedBottomNavigation extends StatelessWidget {
       '/dashboard',
       '/assessment/intro',
       '/analytics',
-      '/history',
+      '/missions',
       '/profile',
     ];
     const items = [
-      (Icons.home_rounded, 'Home'),
-      (Icons.assignment_turned_in_rounded, 'Assess'),
-      (Icons.auto_graph_rounded, 'Insights'),
-      (Icons.history_rounded, 'History'),
-      (Icons.person_rounded, 'Profile'),
+      (Icons.home_rounded, 'HOME'),
+      (Icons.radar_rounded, 'SCAN'),
+      (Icons.auto_graph_rounded, 'INSIGHTS'),
+      (Icons.emoji_events_rounded, 'MISSIONS'),
+      (Icons.person_rounded, 'PROFILE'),
     ];
 
     return Container(

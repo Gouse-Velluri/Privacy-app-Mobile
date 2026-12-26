@@ -90,7 +90,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                         ),
                       ],
                     ),
-                    child: AnimatedHeroLogo(size: 185, animate: !motion.isReduced),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        'assets/animations/privacyguard_logo.gif',
+                        width: 175,
+                        height: 175,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => Image.asset(
+                          'assets/images/privacyguard_hero.png',
+                          width: 175,
+                          height: 175,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 26),
                   const Text(

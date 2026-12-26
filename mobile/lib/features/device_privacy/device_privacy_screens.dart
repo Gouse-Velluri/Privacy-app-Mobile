@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
@@ -10,10 +12,12 @@ import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/cyber_3d_visuals.dart';
 import '../../core/widgets/pg_widgets.dart';
+import '../gaming/gaming_state.dart';
 import 'permission_state.dart';
 import 'privacy_live_island.dart';
 
@@ -74,7 +78,7 @@ class DevicePrivacyDashboardScreen extends ConsumerWidget {
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Text(
-                      'A granted permission does not mean the camera, microphone, or location is currently being accessed. Sensors activate only when you explicitly start them.',
+                      'Photos, audio clips, and location snapshots are saved privately on this device only when you tap save/capture/record. Sensors stay off otherwise.',
                       style: TextStyle(color: AppColors.mutedSilver, fontSize: 12, height: 1.4),
                     ),
                   ),
@@ -86,8 +90,8 @@ class DevicePrivacyDashboardScreen extends ConsumerWidget {
           PgStaggerIn(
             index: 1,
             child: _PermissionModuleCard(
-              title: 'CAMERA',
-              subtitle: 'Permission: ${_statusLabel(perm.camera)} • Sensor: Idle unless started',
+              title: 'CAMERA VAULT',
+              subtitle: 'Permission: ${_statusLabel(perm.camera)} • Capture & save photos in app',
               icon: Icons.camera_alt_rounded,
               status: perm.camera,
               actionLabel: 'Open Camera Module',
@@ -98,8 +102,8 @@ class DevicePrivacyDashboardScreen extends ConsumerWidget {
           PgStaggerIn(
             index: 2,
             child: _PermissionModuleCard(
-              title: 'LOCATION',
-              subtitle: 'Scope: While In Use • Permission: ${_statusLabel(perm.location)}',
+              title: 'LOCATION VAULT',
+              subtitle: 'Scope: While In Use • Save location snapshots locally',
               icon: Icons.my_location_rounded,
               status: perm.location,
               actionLabel: 'Open Location Radar',
@@ -110,8 +114,8 @@ class DevicePrivacyDashboardScreen extends ConsumerWidget {
           PgStaggerIn(
             index: 3,
             child: _PermissionModuleCard(
-              title: 'MICROPHONE',
-              subtitle: 'Permission: ${_statusLabel(perm.microphone)} • Recording: Off by default',
+              title: 'AUDIO VAULT',
+              subtitle: 'Permission: ${_statusLabel(perm.microphone)} • Record & save clips in app',
               icon: Icons.mic_rounded,
               status: perm.microphone,
               actionLabel: 'Open Microphone Studio',
@@ -202,10 +206,7 @@ class _PermissionModuleCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Text(
-                actionLabel,
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
-              ),
+              Text(actionLabel, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
               const SizedBox(width: 4),
               Icon(Icons.arrow_forward_rounded, size: 15, color: color),
             ],
@@ -216,7 +217,7 @@ class _PermissionModuleCard extends StatelessWidget {
   }
 }
 
-/// CAMERA ACCESS MODULE
+/// CAMERA ACCESS MODULE — Saves captured photos permanently in app documents
 class CameraAccessScreen extends ConsumerStatefulWidget {
   const CameraAccessScreen({super.key});
 
@@ -228,8 +229,32 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
   CameraController? _cameraCtrl;
   bool _previewActive = false;
   bool _capturing = false;
-  String? _lastCapturePath;
+  List<String> _savedPhotos = [];
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedPhotos();
+  }
+
+  Future<void> _loadSavedPhotos() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList('pg_saved_photos') ?? [];
+    if (mounted) setState(() => _savedPhotos = list);
+  }
+
+  Future<void> _deletePhoto(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    final next = _savedPhotos.where((p) => p != path).toList();
+    await prefs.setStringList('pg_saved_photos', next);
+    if (!kIsWeb) {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    }
+    if (mounted) setState(() => _savedPhotos = next);
+    await ref.read(gamingProvider.notifier).refreshSavedCount();
+  }
 
   @override
   void dispose() {
@@ -290,12 +315,28 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
     setState(() => _capturing = true);
     try {
       final file = await _cameraCtrl!.takePicture();
+      final docDir = await getApplicationDocumentsDirectory();
+      final vaultDir = Directory('${docDir.path}/pg_photos');
+      if (!await vaultDir.exists()) await vaultDir.create(recursive: true);
+      final destPath = '${vaultDir.path}/photo_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      await File(file.path).copy(destPath);
+
+      final prefs = await SharedPreferences.getInstance();
+      final next = [destPath, ..._savedPhotos];
+      await prefs.setStringList('pg_saved_photos', next);
+      await ref.read(gamingProvider.notifier).refreshSavedCount();
+
       ref.read(devicePermissionsProvider.notifier).setActiveSensor(
             LiveIslandStatus.cameraAccess,
-            'Photo captured locally',
-            'Camera Capture',
+            'Photo saved to app vault',
+            'Camera Capture Saved',
           );
-      if (mounted) setState(() => _lastCapturePath = file.path);
+      if (mounted) {
+        setState(() => _savedPhotos = next);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Photo saved in PrivacyGuard AI Vault!')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _capturing = false);
     }
@@ -307,35 +348,11 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
     final notifier = ref.read(devicePermissionsProvider.notifier);
 
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Camera Access Module'),
+      appBar: const CustomAppBar(title: 'Camera Vault'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const PrivacyLiveIsland(),
-          const SizedBox(height: 16),
-          PremiumGlassCard(
-            glowColor: _statusColor(perm.camera),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.camera_alt_rounded, color: AppColors.electricEmerald),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Camera Permission Status', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-                    ),
-                    PgBadge(text: _statusLabel(perm.camera), color: _statusColor(perm.camera)),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'PrivacyGuard AI never activates your camera in the background. Preview starts only when you tap "Start Camera Preview".',
-                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: 16),
           if (_previewActive && _cameraCtrl != null && _cameraCtrl!.value.isInitialized) ...[
             ClipRRect(
@@ -393,13 +410,6 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
                 ),
               ],
             ),
-            if (_lastCapturePath != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Saved locally: $_lastCapturePath',
-                style: const TextStyle(color: AppColors.electricEmerald, fontSize: 11),
-              ),
-            ],
           ] else ...[
             const Center(child: CameraLens3D(size: 118)),
             const SizedBox(height: 16),
@@ -411,7 +421,7 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
               const SizedBox(height: 14),
             ],
             PgPrimaryButton(
-              label: 'Start Camera Preview',
+              label: 'Start Camera & Capture Photo',
               icon: Icons.videocam_rounded,
               onPressed: _startCamera,
             ),
@@ -424,13 +434,62 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
               ),
             ],
           ],
+          const SizedBox(height: 22),
+          Text(
+            'SAVED PHOTOS (${_savedPhotos.length})',
+            style: const TextStyle(
+              color: Color(0xFF00F0A0),
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_savedPhotos.isEmpty)
+            const PremiumGlassCard(
+              child: Text('No saved photos yet. Capture a photo above to store it privately in the app.',
+                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 12)),
+            )
+          else
+            ..._savedPhotos.map(
+              (p) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: PremiumGlassCard(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: kIsWeb
+                            ? const Icon(Icons.image_rounded, size: 52, color: AppColors.electricEmerald)
+                            : Image.file(File(p), width: 56, height: 56, fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(Icons.broken_image, size: 42)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          p.split(Platform.pathSeparator).last,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                        onPressed: () => _deletePhoto(p),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-/// LOCATION ACCESS MODULE
+/// LOCATION ACCESS MODULE — Saves location snapshots locally in app
 class LocationAccessScreen extends ConsumerStatefulWidget {
   const LocationAccessScreen({super.key});
 
@@ -443,12 +502,49 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
   late final AnimationController _radarCtrl;
   Position? _position;
   bool _locating = false;
+  List<Map<String, dynamic>> _savedLocations = [];
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _radarCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+    _loadSavedLocations();
+  }
+
+  Future<void> _loadSavedLocations() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList('pg_saved_locations') ?? [];
+    final decoded = raw.map((s) => jsonDecode(s) as Map<String, dynamic>).toList();
+    if (mounted) setState(() => _savedLocations = decoded);
+  }
+
+  Future<void> _saveCurrentLocation() async {
+    if (_position == null) return;
+    final entry = {
+      'lat': _position!.latitude,
+      'lon': _position!.longitude,
+      'accuracy': _position!.accuracy.round(),
+      'saved_at': DateTime.now().toIso8601String(),
+    };
+    final next = [entry, ..._savedLocations];
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('pg_saved_locations', next.map(jsonEncode).toList());
+    await ref.read(gamingProvider.notifier).refreshSavedCount();
+    if (mounted) {
+      setState(() => _savedLocations = next);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Location snapshot saved privately in app!')),
+      );
+    }
+  }
+
+  Future<void> _deleteLocation(int index) async {
+    final next = [..._savedLocations]..removeAt(index);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('pg_saved_locations', next.map(jsonEncode).toList());
+    await ref.read(gamingProvider.notifier).refreshSavedCount();
+    if (mounted) setState(() => _savedLocations = next);
   }
 
   @override
@@ -474,7 +570,7 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
       );
       notifier.setActiveSensor(
         LiveIslandStatus.locationAccess,
-        'Accuracy ±${pos.accuracy.round()}m (on-device only)',
+        'Accuracy ±${pos.accuracy.round()}m (on-device)',
         'Location Verified',
       );
       if (mounted) setState(() => _position = pos);
@@ -489,7 +585,7 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
   Widget build(BuildContext context) {
     final perm = ref.watch(devicePermissionsProvider);
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Location Access Module'),
+      appBar: const CustomAppBar(title: 'Location Vault'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -500,13 +596,13 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
               child: AnimatedBuilder(
                 animation: _radarCtrl,
                 builder: (_, __) => CustomPaint(
-                  size: const Size.square(170),
+                  size: const Size.square(160),
                   painter: _RadarPainter(_radarCtrl.value),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           PremiumGlassCard(
             glowColor: _statusColor(perm.location),
             child: Column(
@@ -522,11 +618,6 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
                     PgBadge(text: _statusLabel(perm.location), color: _statusColor(perm.location)),
                   ],
                 ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Location is never collected in the background or stored on our servers. Coordinates are displayed locally only when you tap below.',
-                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 12),
-                ),
                 if (_position != null) ...[
                   const SizedBox(height: 12),
                   Container(
@@ -536,7 +627,7 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'Lat: ${_position!.latitude.toStringAsFixed(4)}, Lon: ${_position!.longitude.toStringAsFixed(4)}\nAccuracy: ±${_position!.accuracy.round()} meters',
+                      'Lat: ${_position!.latitude.toStringAsFixed(5)}, Lon: ${_position!.longitude.toStringAsFixed(5)}\nAccuracy: ±${_position!.accuracy.round()} meters',
                       style: const TextStyle(color: AppColors.electricEmerald, fontWeight: FontWeight.w700, fontSize: 12),
                     ),
                   ),
@@ -548,13 +639,72 @@ class _LocationAccessScreenState extends ConsumerState<LocationAccessScreen>
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           PgPrimaryButton(
             label: _locating ? 'Checking Location...' : 'Verify Current Location',
             icon: Icons.radar_rounded,
             loading: _locating,
             onPressed: _fetchLocation,
           ),
+          if (_position != null) ...[
+            const SizedBox(height: 10),
+            PgSecondaryButton(
+              label: 'Save Location Snapshot in App',
+              icon: Icons.bookmark_add_rounded,
+              onPressed: _saveCurrentLocation,
+            ),
+          ],
+          const SizedBox(height: 22),
+          Text(
+            'SAVED LOCATIONS (${_savedLocations.length})',
+            style: const TextStyle(
+              color: Color(0xFFD5FF63),
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_savedLocations.isEmpty)
+            const PremiumGlassCard(
+              child: Text('No saved locations yet. Verify and tap Save Location Snapshot.',
+                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 12)),
+            )
+          else
+            ...List.generate(_savedLocations.length, (i) {
+              final loc = _savedLocations[i];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: PremiumGlassCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.location_on_rounded, color: AppColors.neonLime),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${(loc['lat'] as num).toStringAsFixed(4)}, ${(loc['lon'] as num).toStringAsFixed(4)} (±${loc['accuracy']}m)',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
+                            Text(
+                              '${loc['saved_at']}'.split('.').first,
+                              style: const TextStyle(color: AppColors.mutedSilver, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                        onPressed: () => _deleteLocation(i),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
         ],
       ),
     );
@@ -588,7 +738,7 @@ class _RadarPainter extends CustomPainter {
   bool shouldRepaint(covariant _RadarPainter old) => old.progress != progress;
 }
 
-/// MICROPHONE ACCESS MODULE
+/// MICROPHONE ACCESS MODULE — Saves recorded audio files permanently in app documents
 class MicrophoneAccessScreen extends ConsumerStatefulWidget {
   const MicrophoneAccessScreen({super.key});
 
@@ -603,13 +753,32 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
   bool _recording = false;
   int _seconds = 0;
   Timer? _timer;
-  String? _savedPath;
+  List<String> _savedAudio = [];
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _waveCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+    _loadSavedAudio();
+  }
+
+  Future<void> _loadSavedAudio() async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList('pg_saved_audio') ?? [];
+    if (mounted) setState(() => _savedAudio = list);
+  }
+
+  Future<void> _deleteAudio(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    final next = _savedAudio.where((p) => p != path).toList();
+    await prefs.setStringList('pg_saved_audio', next);
+    if (!kIsWeb) {
+      final f = File(path);
+      if (await f.exists()) await f.delete();
+    }
+    if (mounted) setState(() => _savedAudio = next);
+    await ref.read(gamingProvider.notifier).refreshSavedCount();
   }
 
   @override
@@ -627,11 +796,22 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
       _timer?.cancel();
       _waveCtrl.stop();
       notifier.resetToIdle();
-      if (mounted) {
-        setState(() {
-          _recording = false;
-          _savedPath = path;
-        });
+      if (path != null) {
+        final prefs = await SharedPreferences.getInstance();
+        final next = [path, ..._savedAudio];
+        await prefs.setStringList('pg_saved_audio', next);
+        await ref.read(gamingProvider.notifier).refreshSavedCount();
+        if (mounted) {
+          setState(() {
+            _recording = false;
+            _savedAudio = next;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Audio clip saved in PrivacyGuard AI Vault!')),
+          );
+        }
+      } else if (mounted) {
+        setState(() => _recording = false);
       }
       return;
     }
@@ -642,17 +822,19 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
       return;
     }
     if (kIsWeb) {
-      setState(() => _error = 'Audio test recording is available on Android/iOS.');
+      setState(() => _error = 'Audio recording is available on Android/iOS.');
       return;
     }
 
     try {
-      final dir = await getTemporaryDirectory();
-      final outPath = '${dir.path}/pg_mic_check.m4a';
+      final docDir = await getApplicationDocumentsDirectory();
+      final vaultDir = Directory('${docDir.path}/pg_audio');
+      if (!await vaultDir.exists()) await vaultDir.create(recursive: true);
+      final outPath = '${vaultDir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
       await _recorder.start(const RecordConfig(), path: outPath);
       notifier.setActiveSensor(
         LiveIslandStatus.microphoneAccess,
-        'User-initiated audio check active',
+        'Recording audio to app vault',
         'Microphone Recording Started',
       );
       _seconds = 0;
@@ -674,7 +856,7 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
   Widget build(BuildContext context) {
     final perm = ref.watch(devicePermissionsProvider);
     return Scaffold(
-      appBar: const CustomAppBar(title: 'Microphone Access Module'),
+      appBar: const CustomAppBar(title: 'Audio Vault'),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -689,7 +871,7 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
                     const Icon(Icons.mic_rounded, color: AppColors.electricPurple),
                     const SizedBox(width: 10),
                     const Expanded(
-                      child: Text('Microphone Status', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      child: Text('Microphone Studio', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                     ),
                     PgBadge(text: _statusLabel(perm.microphone), color: _statusColor(perm.microphone)),
                   ],
@@ -706,21 +888,12 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  _recording ? 'Recording: ${_seconds}s (local temp only)' : 'Microphone is off',
+                  _recording ? 'Recording: ${_seconds}s (saving to app vault)' : 'Microphone is off',
                   style: TextStyle(
                     color: _recording ? AppColors.electricPurple : AppColors.mutedSilver,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Audio is never recorded silently or in the background.',
-                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 11),
-                ),
-                if (_savedPath != null) ...[
-                  const SizedBox(height: 8),
-                  Text('Last test clip: $_savedPath', style: const TextStyle(color: AppColors.electricEmerald, fontSize: 11)),
-                ],
                 if (_error != null) ...[
                   const SizedBox(height: 8),
                   Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 12)),
@@ -730,10 +903,53 @@ class _MicrophoneAccessScreenState extends ConsumerState<MicrophoneAccessScreen>
           ),
           const SizedBox(height: 16),
           PgPrimaryButton(
-            label: _recording ? 'Stop Recording' : 'Start Explicit Audio Check',
+            label: _recording ? 'Stop & Save Audio Clip' : 'Record Audio Clip',
             icon: _recording ? Icons.stop_rounded : Icons.mic_rounded,
             onPressed: _toggleRecord,
           ),
+          const SizedBox(height: 22),
+          Text(
+            'SAVED AUDIO CLIPS (${_savedAudio.length})',
+            style: const TextStyle(
+              color: Color(0xFF9B5CFF),
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (_savedAudio.isEmpty)
+            const PremiumGlassCard(
+              child: Text('No saved audio clips yet. Tap Record Audio Clip to save locally.',
+                  style: TextStyle(color: AppColors.mutedSilver, fontSize: 12)),
+            )
+          else
+            ..._savedAudio.map(
+              (a) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: PremiumGlassCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.audiotrack_rounded, color: AppColors.electricPurple),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          a.split(Platform.pathSeparator).last,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: AppColors.error),
+                        onPressed: () => _deleteAudio(a),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -747,7 +963,7 @@ class _WavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final bars = 24;
+    const bars = 24;
     final barW = size.width / (bars * 1.8);
     final midY = size.height / 2;
     for (var i = 0; i < bars; i++) {
