@@ -10,7 +10,12 @@ import '../../core/widgets/liquid_glass_surface.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
-/// 1. Splash Screen (featuring animated PrivacyGuard AI logo GIF)
+/// 1. Cinematic PRIVACY AI Liquid Glass Splash Screen
+/// Timeline:
+/// - 0-800ms: Glass sphere & inner shield scale in with 3D floating motion
+/// - 800-1800ms: PRIVACY AI typography reveals with smooth letter spacing
+/// - 1800-2600ms: Expanding liquid-glass wave ripple
+/// - 2600ms+: Top Dynamic Island expands with real auth/session check status
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
@@ -18,16 +23,40 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
+  late final AnimationController _seq;
+  bool _islandExpanded = false;
+  String _statusText = 'Initializing PRIVACY AI';
+
   @override
   void initState() {
     super.initState();
+    _seq = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    )..forward();
     _init();
   }
 
+  @override
+  void dispose() {
+    _seq.dispose();
+    super.dispose();
+  }
+
   Future<void> _init() async {
-    await Future.delayed(const Duration(milliseconds: 1800));
+    await Future.delayed(const Duration(milliseconds: 1200));
+    if (mounted) {
+      setState(() {
+        _islandExpanded = true;
+        _statusText = 'Checking secure session...';
+      });
+    }
     final restored = await ref.read(authProvider.notifier).tryRestoreSession();
+    await Future.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
+    setState(() => _statusText = restored ? 'Welcome back' : 'Ready');
+    await Future.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
     if (restored) {
       final consent = ref.read(authProvider).consent;
@@ -41,119 +70,173 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final motion = effectiveMotionConfig(context, ref);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final logoScale = CurvedAnimation(
+      parent: _seq,
+      curve: const Interval(0.0, 0.35, curve: Curves.easeOutCubic),
+    );
+    final titleFade = CurvedAnimation(
+      parent: _seq,
+      curve: const Interval(0.28, 0.68, curve: Curves.easeOutCubic),
+    );
+    final waveProgress = CurvedAnimation(
+      parent: _seq,
+      curve: const Interval(0.60, 1.0, curve: Curves.easeOutCubic),
+    );
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.borderVariant),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(radius: 4, backgroundColor: AppColors.lemonYellow),
-                    SizedBox(width: 8),
-                    Text(
-                      'AI Privacy Assistant',
-                      style: TextStyle(color: AppColors.electricLavender, fontSize: 12, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+        child: Stack(
+          children: [
+            // Expanding liquid-glass wave transition
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedBuilder(
+                  animation: waveProgress,
+                  builder: (_, __) {
+                    final v = waveProgress.value;
+                    if (v <= 0.01) return const SizedBox.shrink();
+                    return Center(
+                      child: Container(
+                        width: 140 + v * 520,
+                        height: 140 + v * 520,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: (1 - v) * 0.35),
+                            width: 1.8,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
+            ),
 
-              Column(
+            // Main centered composition
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    width: 220,
-                    height: 220,
-                    padding: const EdgeInsets.all(14),
+                  // In-app Dynamic Island Pill
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 420),
+                    curve: Curves.easeOutBack,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: _islandExpanded ? 18 : 14,
+                      vertical: _islandExpanded ? 11 : 8,
+                    ),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Colors.white.withValues(alpha: 0.92), const Color(0xFFE0F2FE).withValues(alpha: 0.80)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                      color: const Color(0xFF101216).withValues(alpha: 0.86),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                        width: 0.9,
                       ),
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white, width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.lightLavender.withValues(alpha: 0.30),
-                          blurRadius: 32,
-                          spreadRadius: -4,
+                          color: Colors.black.withValues(alpha: 0.32),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/animations/privacyguard_logo.gif',
-                        width: 175,
-                        height: 175,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => Image.asset(
-                          'assets/images/privacyguard_hero.png',
-                          width: 175,
-                          height: 175,
-                          fit: BoxFit.contain,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.privacyGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Text(
+                          _statusText,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 0.1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // 3D Liquid Glass Sphere + Animated PRIVACY AI Typography
+                  Column(
+                    children: [
+                      ScaleTransition(
+                        scale: Tween<double>(begin: 0.72, end: 1.0).animate(logoScale),
+                        child: FadeTransition(
+                          opacity: logoScale,
+                          child: const LiquidGlassSphere(size: 196, showShield: true),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      AnimatedBuilder(
+                        animation: titleFade,
+                        builder: (_, __) => Opacity(
+                          opacity: titleFade.value,
+                          child: Transform.scale(
+                            scale: 0.94 + 0.06 * titleFade.value,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'PRIVACY AI',
+                                  style: TextStyle(
+                                    color: isDark ? Colors.white : AppColors.deepCharcoal,
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.5 + (1 - titleFade.value) * 6.0,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'INTELLIGENT PRIVACY PROTECTION',
+                                  style: TextStyle(
+                                    color: isDark ? AppColors.mistGrey : AppColors.lightMutedText,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 2.0,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  // Subtle bottom progress pill
+                  SizedBox(
+                    width: 140,
+                    child: AnimatedBuilder(
+                      animation: _seq,
+                      builder: (_, __) => ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: _seq.value,
+                          minHeight: 3.5,
+                          backgroundColor: Colors.white.withValues(alpha: 0.14),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            isDark ? Colors.white.withValues(alpha: 0.82) : AppColors.graphite,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 26),
-                  const Text(
-                    'PrivacyGuard AI',
-                    style: TextStyle(
-                      color: AppColors.primaryText,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.4,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Understand Your Privacy. Take Control.',
-                    style: TextStyle(color: AppColors.mutedSilver, fontSize: 14),
                   ),
                 ],
               ),
-
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 1650),
-                curve: Curves.easeOutCubic,
-                builder: (context, val, _) {
-                  final pct = (val * 100).round();
-                  return Column(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: val,
-                          minHeight: 7,
-                          backgroundColor: Colors.white.withValues(alpha: 0.7),
-                          valueColor: const AlwaysStoppedAnimation<Color>(AppColors.electricLavender),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Initializing Assistant • $pct%',
-                        style: const TextStyle(color: AppColors.electricLavender, fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
