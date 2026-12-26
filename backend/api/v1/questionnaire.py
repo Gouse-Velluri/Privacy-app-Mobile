@@ -287,3 +287,15 @@ def get_assessment_detail(assessment_id):
             "prediction_id": latest_pred.id if latest_pred else None,
         }
     )
+
+
+@questionnaire_bp.delete("/assessments/<assessment_id>")
+@jwt_required()
+def delete_assessment(assessment_id):
+    user_id = get_jwt_identity()
+    a = Assessment.query.filter_by(id=assessment_id, user_id=user_id).first()
+    if not a:
+        return jsonify({"error": "Assessment not found."}), 404
+    db.session.delete(a)
+    db.session.commit()
+    return jsonify({"message": "Assessment deleted."})

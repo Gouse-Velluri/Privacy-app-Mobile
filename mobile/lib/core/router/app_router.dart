@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../motion/motion_config.dart';
+import '../../features/analytics/analytics_screen.dart';
 import '../../features/assessment/assessment_screens.dart';
 import '../../features/auth/auth_screens.dart';
 import '../../features/dashboard/dashboard_screen.dart';
@@ -29,6 +30,7 @@ final appRouter = GoRouter(
     GoRoute(path: '/learn', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const PrivacyLearningCentreScreen())),
     GoRoute(path: '/progress', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const PrivacyProgressTrackerScreen())),
     GoRoute(path: '/history', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const AssessmentHistoryScreen())),
+    GoRoute(path: '/analytics', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const AnalyticsDashboardScreen())),
     GoRoute(path: '/compare', pageBuilder: (_, state) => buildPgPage(key: state.pageKey, child: const AssessmentComparisonScreen())),
     GoRoute(
       path: '/report/:id',

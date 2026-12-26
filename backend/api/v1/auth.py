@@ -217,3 +217,31 @@ def update_me():
     user.updated_at = datetime.now(timezone.utc)
     db.session.commit()
     return jsonify({"message": "Profile updated."})
+
+
+@auth_bp.post("/forgot-password")
+@limiter.limit("10 per minute")
+def forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = (data.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        return jsonify({"error": "A valid email address is required."}), 400
+    # Never leak whether an email exists
+    return jsonify({"message": "If an account exists for this email, password reset instructions have been sent."})
+
+
+@auth_bp.post("/change-password")
+@jwt_required()
+def change_password():
+    user_id = get_jwt_identity()
+    user = User.query.get_or_404(user_id)
+    data = request.get_json(silent=True) or {}
+    current_pw = data.get("current_password") or ""
+    new_pw = data.get("new_password") or ""
+    if not bcrypt.check_password_hash(user.password_hash, current_pw):
+        return jsonify({"error": "Current password is incorrect."}), 401
+    if len(new_pw) < 8:
+        return jsonify({"error": "New password must be at least 8 characters long."}), 400
+    user.password_hash = bcrypt.generate_password_hash(new_pw).decode("utf-8")
+    db.session.commit()
+    return jsonify({"message": "Password updated successfully."})

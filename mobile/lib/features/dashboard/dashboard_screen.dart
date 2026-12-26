@@ -198,9 +198,16 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               subtitle: 'Understand PMT, permissions, and SHAP',
               onTap: () => context.push('/learn'),
             ),
-            const SizedBox(height: 10),
-            _QuickTile(
-              icon: Icons.compare_arrows_rounded,
+              const SizedBox(height: 10),
+              _QuickTile(
+                icon: Icons.analytics_outlined,
+                title: 'AI Analytics & 7-Model Lab',
+                subtitle: 'Model metrics, ROC-AUC & PMT radar chart',
+                onTap: () => context.push('/analytics'),
+              ),
+              const SizedBox(height: 10),
+              _QuickTile(
+                icon: Icons.compare_arrows_rounded,
               title: 'Compare Assessments',
               subtitle: 'Previous vs current behavior scores',
               onTap: () => context.push('/compare'),

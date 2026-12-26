@@ -177,3 +177,32 @@ def get_prediction_explanation(prediction_id):
             "global_shap": pred.model_version.global_shap_json if pred.model_version else [],
         }
     )
+
+
+@predictions_bp.get("/models/performance")
+@jwt_required()
+def get_models_performance():
+    from ...ml.service import ensure_models_trained
+    from ...models import ModelRegistry, ModelVersion
+
+    if not ModelVersion.query.filter_by(is_active=True).first():
+        ensure_models_trained(current_app.config["MODEL_STORAGE_DIR"])
+
+    registries = ModelRegistry.query.all()
+    models_out = []
+    for reg in registries:
+        mv = reg.versions.order_by(ModelVersion.trained_at.desc()).first()
+        if mv:
+            models_out.append(
+                {
+                    "algorithm_key": reg.algorithm_key,
+                    "display_name": reg.display_name,
+                    "version_tag": mv.version_tag,
+                    "is_active": mv.is_active,
+                    "is_demo_data": mv.is_demo_data,
+                    "metrics": mv.metrics_json,
+                    "global_shap": mv.global_shap_json,
+                }
+            )
+    models_out.sort(key=lambda m: (m["metrics"] or {}).get("roc_auc", 0), reverse=True)
+    return jsonify({"models": models_out})

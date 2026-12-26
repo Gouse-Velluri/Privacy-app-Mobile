@@ -81,36 +81,85 @@ class _AppPrivacyChecklistScreenState extends State<AppPrivacyChecklistScreen> {
   }
 }
 
-/// 16. Privacy Learning Centre Screen
-class PrivacyLearningCentreScreen extends StatelessWidget {
+/// 16. Privacy Learning Centre Screen (Searchable + Bookmarkable)
+class PrivacyLearningCentreScreen extends StatefulWidget {
   const PrivacyLearningCentreScreen({super.key});
 
   @override
+  State<PrivacyLearningCentreScreen> createState() => _PrivacyLearningCentreScreenState();
+}
+
+class _PrivacyLearningCentreScreenState extends State<PrivacyLearningCentreScreen> {
+  String _query = '';
+  final Set<String> _bookmarks = {};
+
+  final _modules = const [
+    ('Protection Motivation Theory (PMT)', 'Theory', 'How Perceived Severity, Vulnerability, Response Efficacy, Self-Efficacy, and Response Cost shape privacy choices.'),
+    ('Permission Request Depth', 'Permissions', 'Why apps requesting excessive sensitive permissions (Location, Contacts, Camera, Mic) increase privacy exposure.'),
+    ('Understanding SHAP Explanations', 'Explainable AI', 'SHAP attributes each feature’s contribution to a model’s prediction relative to a baseline — not causal proof.'),
+    ('Privacy Policies & Data Safety', 'Policies', 'How to read Data Safety labels, third-party sharing clauses, and retention terms before installing apps.'),
+    ('Safe Authentication Practices', 'Security', 'Using strong unique passwords, passkeys, and Two-Factor Authentication (2FA) to protect sensitive accounts.'),
+  ];
+
+  @override
   Widget build(BuildContext context) {
-    final modules = const [
-      ('Protection Motivation Theory (PMT)', 'How Perceived Severity, Vulnerability, Response Efficacy, Self-Efficacy, and Response Cost shape privacy choices.'),
-      ('Permission Request Depth', 'Why apps requesting excessive sensitive permissions (Location, Contacts, Mic) increase privacy exposure.'),
-      ('Understanding SHAP Explanations', 'SHAP attributes each feature’s contribution to a model’s prediction relative to a baseline — not causal proof.'),
-    ];
+    final filtered = _modules.where((m) {
+      final q = _query.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return m.$1.toLowerCase().contains(q) || m.$2.toLowerCase().contains(q) || m.$3.toLowerCase().contains(q);
+    }).toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy Learning Centre')),
       body: ListView(
+        physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.all(20),
-        children: modules
-            .map((m) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: PgCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Search privacy topics, permissions, SHAP...',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (v) => setState(() => _query = v),
+          ),
+          const SizedBox(height: 14),
+          ...filtered.map((m) {
+            final bookmarked = _bookmarks.contains(m.$1);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: PgCard(
+                selected: bookmarked,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(m.$1, style: const TextStyle(color: AppColors.lightLavender, fontWeight: FontWeight.w700, fontSize: 16)),
-                        const SizedBox(height: 6),
-                        Text(m.$2),
+                        PgBadge(text: m.$2),
+                        IconButton(
+                          icon: Icon(
+                            bookmarked ? Icons.bookmark : Icons.bookmark_border,
+                            color: AppColors.electricLavender,
+                          ),
+                          onPressed: () => setState(() {
+                            if (bookmarked) {
+                              _bookmarks.remove(m.$1);
+                            } else {
+                              _bookmarks.add(m.$1);
+                            }
+                          }),
+                        ),
                       ],
                     ),
-                  ),
-                ))
-            .toList(),
+                    Text(m.$1, style: const TextStyle(color: AppColors.electricLavender, fontWeight: FontWeight.w700, fontSize: 16)),
+                    const SizedBox(height: 6),
+                    Text(m.$3),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -247,13 +296,25 @@ class AssessmentHistoryScreen extends ConsumerWidget {
                               Text('${item['app_category']} • ${item['status']}'),
                             ],
                           ),
-                          if (pred != null)
-                            PgBadge(
-                              text: '${((pred['probability_protective'] as num) * 100).toStringAsFixed(0)}%',
-                              color: pred['predicted_class_name'].toString().contains('Non')
-                                  ? AppColors.error
-                                  : AppColors.success,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (pred != null)
+                                PgBadge(
+                                  text: '${((pred['probability_protective'] as num) * 100).toStringAsFixed(0)}%',
+                                  color: pred['predicted_class_name'].toString().contains('Non')
+                                      ? AppColors.error
+                                      : AppColors.success,
+                                ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+                                onPressed: () async {
+                                  await ref.read(apiClientProvider).dio.delete('/assessments/${item['id']}');
+                                  await ref.read(assessmentProvider.notifier).loadHistory();
+                                },
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),
