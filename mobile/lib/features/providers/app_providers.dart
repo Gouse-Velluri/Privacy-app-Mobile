@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/network/api_client.dart';
+import '../../core/notifications/live_notification_service.dart';
 
 final apiClientProvider = Provider<ApiClient>((ref) => ApiClient());
 
@@ -38,7 +39,8 @@ class AuthState {
 
 class AuthNotifier extends StateNotifier<AuthState> {
   final ApiClient _client;
-  AuthNotifier(this._client) : super(const AuthState());
+  final Ref _ref;
+  AuthNotifier(this._client, this._ref) : super(const AuthState());
 
   Future<bool> tryRestoreSession() async {
     final token = await _client.storage.read(key: 'access_token');
@@ -70,9 +72,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
         consent: Map<String, dynamic>.from(consent.data),
         loading: false,
       );
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: 'Welcome back',
+            detail: 'Signed in as ${res.data['user']?['display_name'] ?? email}',
+            type: LiveEventType.authSuccess,
+          );
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: ApiErrorMapper.friendlyMessage(e));
+      final msg = ApiErrorMapper.friendlyMessage(e);
+      state = state.copyWith(loading: false, error: msg);
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: 'Authentication issue',
+            detail: msg,
+            type: LiveEventType.authError,
+          );
       return false;
     }
   }
@@ -97,9 +110,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
         consent: Map<String, dynamic>.from(consent.data),
         loading: false,
       );
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: 'Welcome back',
+            detail: 'Signed in as ${res.data['user']?['display_name'] ?? email}',
+            type: LiveEventType.authSuccess,
+          );
       return true;
     } catch (e) {
-      state = state.copyWith(loading: false, error: ApiErrorMapper.friendlyMessage(e));
+      final msg = ApiErrorMapper.friendlyMessage(e);
+      state = state.copyWith(loading: false, error: msg);
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: 'Authentication issue',
+            detail: msg,
+            type: LiveEventType.authError,
+          );
       return false;
     }
   }
@@ -134,7 +158,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.read(apiClientProvider));
+  return AuthNotifier(ref.read(apiClientProvider), ref);
 });
 
 class AssessmentFlowState {
@@ -190,9 +214,10 @@ class AssessmentFlowState {
 
 class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
   final ApiClient _client;
+  final Ref _ref;
   static const _draftKey = 'encrypted_assessment_draft';
 
-  AssessmentFlowNotifier(this._client) : super(const AssessmentFlowState());
+  AssessmentFlowNotifier(this._client, this._ref) : super(const AssessmentFlowState());
 
   Future<void> loadQuestionnaire() async {
     state = state.copyWith(loading: true, error: null);
@@ -227,6 +252,11 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
 
   Future<Map<String, dynamic>?> submitAndPredict() async {
     state = state.copyWith(loading: true, error: null);
+    _ref.read(liveNotificationProvider.notifier).emit(
+          title: 'AI analysis in progress',
+          detail: 'Running ${state.selectedModelAlgorithm} & SHAP explanations',
+          type: LiveEventType.aiScanning,
+        );
     try {
       final token = const Uuid().v4();
       final assessRes = await _client.dio.post('/assessments', data: {
@@ -244,10 +274,22 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
       final pred = Map<String, dynamic>.from(predRes.data);
       final recs = List<Map<String, dynamic>>.from(pred['recommendations'] ?? []);
       state = state.copyWith(latestPrediction: pred, recommendations: recs, loading: false);
+      final isProtective = pred['predicted_label'] == 1;
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: isProtective ? 'Privacy assessment completed' : 'Attention: privacy risk detected',
+            detail: '${pred['predicted_class_name'] ?? ''} (${pred['model_algorithm'] ?? state.selectedModelAlgorithm})',
+            type: isProtective ? LiveEventType.aiComplete : LiveEventType.privacyRisk,
+          );
       await loadHistory();
       return pred;
     } catch (e) {
-      state = state.copyWith(loading: false, error: ApiErrorMapper.friendlyMessage(e));
+      final msg = ApiErrorMapper.friendlyMessage(e);
+      state = state.copyWith(loading: false, error: msg);
+      _ref.read(liveNotificationProvider.notifier).emit(
+            title: 'AI prediction issue',
+            detail: msg,
+            type: LiveEventType.authError,
+          );
       return null;
     }
   }
@@ -277,5 +319,5 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
 }
 
 final assessmentProvider = StateNotifierProvider<AssessmentFlowNotifier, AssessmentFlowState>((ref) {
-  return AssessmentFlowNotifier(ref.read(apiClientProvider));
+  return AssessmentFlowNotifier(ref.read(apiClientProvider), ref);
 });

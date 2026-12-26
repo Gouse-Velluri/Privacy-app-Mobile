@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../core/notifications/live_notification_service.dart';
 
 enum LiveIslandStatus {
   normal,
@@ -73,7 +74,8 @@ class DevicePermissionsState {
 }
 
 class DevicePermissionsNotifier extends StateNotifier<DevicePermissionsState> {
-  DevicePermissionsNotifier() : super(const DevicePermissionsState()) {
+  final Ref _ref;
+  DevicePermissionsNotifier(this._ref) : super(const DevicePermissionsState()) {
     refreshAll();
   }
 
@@ -129,6 +131,21 @@ class DevicePermissionsNotifier extends StateNotifier<DevicePermissionsState> {
   void setActiveSensor(LiveIslandStatus status, String message, String activityTitle) {
     state = state.copyWith(islandStatus: status, statusMessage: message);
     _log(activityTitle, message);
+    final liveType = status == LiveIslandStatus.cameraAccess
+        ? LiveEventType.camera
+        : status == LiveIslandStatus.microphoneAccess
+            ? LiveEventType.microphone
+            : LiveEventType.location;
+    final liveTitle = status == LiveIslandStatus.cameraAccess
+        ? 'Camera is currently active'
+        : status == LiveIslandStatus.microphoneAccess
+            ? 'Microphone is currently active'
+            : 'Location access detected';
+    _ref.read(liveNotificationProvider.notifier).emit(
+          title: liveTitle,
+          detail: message,
+          type: liveType,
+        );
   }
 
   void resetToIdle() {
@@ -172,5 +189,5 @@ class DevicePermissionsNotifier extends StateNotifier<DevicePermissionsState> {
 
 final devicePermissionsProvider =
     StateNotifierProvider<DevicePermissionsNotifier, DevicePermissionsState>(
-  (ref) => DevicePermissionsNotifier(),
+  (ref) => DevicePermissionsNotifier(ref),
 );

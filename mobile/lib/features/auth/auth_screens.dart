@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/config/app_config.dart';
 import '../../core/motion/motion_config.dart';
+import '../../core/notifications/live_notification_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
 import '../../core/widgets/liquid_glass_sphere.dart';
 import '../../core/widgets/liquid_glass_surface.dart';
+import '../../core/widgets/liquid_water_effects.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -25,8 +27,6 @@ class SplashScreen extends ConsumerStatefulWidget {
 
 class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _seq;
-  bool _islandExpanded = false;
-  String _statusText = 'Initializing PRIVACY AI';
 
   @override
   void initState() {
@@ -45,17 +45,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
   }
 
   Future<void> _init() async {
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (mounted) {
-      setState(() {
-        _islandExpanded = true;
-        _statusText = 'Checking secure session...';
-      });
-    }
-    final restored = await ref.read(authProvider.notifier).tryRestoreSession();
+    Future.microtask(() {
+      if (mounted) {
+        ref.read(liveNotificationProvider.notifier).emit(
+              title: 'Privacy AI is initializing',
+              detail: 'Checking secure session...',
+              type: LiveEventType.init,
+            );
+      }
+    });
     await Future.delayed(const Duration(milliseconds: 1400));
+    final restored = await ref.read(authProvider.notifier).tryRestoreSession();
+    await Future.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
-    setState(() => _statusText = restored ? 'Welcome back' : 'Ready');
+    ref.read(liveNotificationProvider.notifier).emit(
+          title: restored ? 'Welcome back' : 'Privacy AI is ready',
+          detail: restored ? 'Session restored securely' : 'Ready to sign in',
+          type: restored ? LiveEventType.authSuccess : LiveEventType.init,
+        );
     await Future.delayed(const Duration(milliseconds: 450));
     if (!mounted) return;
     if (restored) {
@@ -121,62 +128,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  // In-app Dynamic Island Pill
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 420),
-                    curve: Curves.easeOutBack,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: _islandExpanded ? 18 : 14,
-                      vertical: _islandExpanded ? 11 : 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF101216).withValues(alpha: 0.86),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        width: 0.9,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.32),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.privacyGreen,
-                          ),
-                        ),
-                        const SizedBox(width: 9),
-                        Text(
-                          _statusText,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            letterSpacing: 0.1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const SizedBox(height: 54),
 
-                  // 3D Liquid Glass Sphere + Animated PRIVACY AI Typography
+                  // Water Droplet Logo + Animated PRIVACY AI Typography
                   Column(
                     children: [
                       ScaleTransition(
-                        scale: Tween<double>(begin: 0.72, end: 1.0).animate(logoScale),
+                        scale: Tween<double>(begin: 0.52, end: 1.0).animate(logoScale),
                         child: FadeTransition(
                           opacity: logoScale,
-                          child: const LiquidGlassSphere(size: 196, showShield: true),
+                          child: const AnimatedWaterDrop(size: 162),
                         ),
                       ),
                       const SizedBox(height: 18),

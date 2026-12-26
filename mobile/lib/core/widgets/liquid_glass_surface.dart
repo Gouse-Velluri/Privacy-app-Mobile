@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
+import 'liquid_water_effects.dart';
 
 /// Multi-layered Apple-inspired Liquid Glass surface with realistic specular
 /// top-left highlight edge, soft translucent tint, and natural depth shadow.
@@ -183,20 +184,23 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
       scale: _pressed && enabled ? 0.968 : 1.0,
       duration: const Duration(milliseconds: 130),
       curve: Curves.easeOutCubic,
-      child: GestureDetector(
-        onTapDown: (_) {
-          if (enabled && mounted) setState(() => _pressed = true);
-        },
-        onTapUp: (_) {
-          if (mounted) setState(() => _pressed = false);
-          if (enabled) {
-            HapticFeedback.lightImpact();
-            widget.onPressed!();
-          }
-        },
-        onTapCancel: () {
-          if (mounted) setState(() => _pressed = false);
-        },
+      child: WaterRippleTap(
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                widget.onPressed!();
+              }
+            : null,
+        child: GestureDetector(
+          onTapDown: (_) {
+            if (enabled && mounted) setState(() => _pressed = true);
+          },
+          onTapUp: (_) {
+            if (mounted) setState(() => _pressed = false);
+          },
+          onTapCancel: () {
+            if (mounted) setState(() => _pressed = false);
+          },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 54,
@@ -278,6 +282,7 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
           ),
         ),
       ),
+        ),
     );
   }
 }

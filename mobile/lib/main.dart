@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
+import 'core/motion/motion_config.dart';
+import 'core/notifications/global_dynamic_island.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/liquid_water_effects.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,9 +35,9 @@ class PrivacyGuardApp extends ConsumerWidget {
     if (configError != null) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
+        theme: AppTheme.lightTheme,
         home: Scaffold(
-          backgroundColor: AppColors.deepCharcoal,
+          backgroundColor: AppColors.softWhite,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -45,13 +48,13 @@ class PrivacyGuardApp extends ConsumerWidget {
                   const SizedBox(height: 16),
                   const Text(
                     'App Configuration Error',
-                    style: TextStyle(color: AppColors.primaryText, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: AppColors.deepCharcoal, fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     configError!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.mistGrey),
+                    style: const TextStyle(color: AppColors.lightMutedText),
                   ),
                 ],
               ),
@@ -62,82 +65,73 @@ class PrivacyGuardApp extends ConsumerWidget {
     }
 
     return MaterialApp.router(
-      title: 'PrivacyGuard AI',
+      title: 'PRIVACY AI',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: appRouter,
       builder: (context, child) {
-        return _LiquidGlassBackdrop(child: child);
+        return _LiquidWaterShell(child: child);
       },
     );
   }
 }
 
-/// Refined Apple-inspired architectural studio backdrop (zero neon / zero glare).
-class _LiquidGlassBackdrop extends StatelessWidget {
+class _LiquidWaterShell extends ConsumerStatefulWidget {
   final Widget? child;
-  const _LiquidGlassBackdrop({this.child});
+  const _LiquidWaterShell({this.child});
+
+  @override
+  ConsumerState<_LiquidWaterShell> createState() => _LiquidWaterShellState();
+}
+
+class _LiquidWaterShellState extends ConsumerState<_LiquidWaterShell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _waterCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _waterCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _waterCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final reduced = MotionAccessibility.isReduced(context, ref);
+
     return Stack(
       children: [
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? const [Color(0xFF1A1D24), Color(0xFF14161B), Color(0xFF1C2028)]
-                  : const [Color(0xFFF7F8FA), Color(0xFFEEF3FA), Color(0xFFF3EFF9)],
-            ),
-          ),
-        ),
-        // Subtle ambient architectural light reflection
-        Positioned(
-          top: -80,
-          right: -60,
-          child: IgnorePointer(
-            child: Container(
-              width: 280,
-              height: 280,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    (isDark ? const Color(0xFF4A5365) : AppColors.softBlue)
-                        .withValues(alpha: isDark ? 0.28 : 0.65),
-                    Colors.transparent,
-                  ],
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: _waterCtrl,
+              builder: (_, __) => CustomPaint(
+                painter: LiquidBackgroundPainter(
+                  reduced ? 0.25 : _waterCtrl.value,
+                  isDark: isDark,
                 ),
               ),
             ),
           ),
         ),
+        if (widget.child != null) widget.child!,
         Positioned(
-          bottom: -80,
-          left: -60,
-          child: IgnorePointer(
-            child: Container(
-              width: 260,
-              height: 260,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    (isDark ? const Color(0xFF3E4554) : AppColors.mutedLavender)
-                        .withValues(alpha: isDark ? 0.22 : 0.65),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
-            ),
-          ),
+          top: MediaQuery.of(context).padding.top + 6,
+          left: 0,
+          right: 0,
+          child: const Center(child: GlobalDynamicIslandOverlay()),
         ),
-        if (child != null) child!,
       ],
     );
   }
