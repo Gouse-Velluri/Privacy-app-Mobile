@@ -188,14 +188,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
                             scale: 0.94 + 0.06 * titleFade.value,
                             child: Column(
                               children: [
-                                Text(
-                                  'PRIVACY AI',
-                                  style: TextStyle(
-                                    color: isDark ? Colors.white : AppColors.deepCharcoal,
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: 1.5 + (1 - titleFade.value) * 6.0,
-                                  ),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  children: List.generate('PRIVACY AI'.length, (i) {
+                                    final ch = 'PRIVACY AI'[i];
+                                    final charStart = i * 0.06;
+                                    final charProgress = ((titleFade.value - charStart) / 0.45).clamp(0.0, 1.0);
+                                    return Opacity(
+                                      opacity: charProgress,
+                                      child: Transform.translate(
+                                        offset: Offset(0, (1 - charProgress) * 8),
+                                        child: Text(
+                                          ch,
+                                          style: TextStyle(
+                                            color: isDark ? Colors.white : const Color(0xFF20232A),
+                                            fontSize: 32,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1.8,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
