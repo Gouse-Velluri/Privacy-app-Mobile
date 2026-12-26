@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
+import '../../core/widgets/cyber_3d_visuals.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../providers/app_providers.dart';
 
@@ -406,7 +407,18 @@ class _PredictionLoadingScreenState extends ConsumerState<PredictionLoadingScree
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              LoadingShield(reducedMotion: motion.isReduced),
+              SizedBox(
+                width: 190,
+                height: 190,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const HolographicCore3D(size: 184),
+                    LoadingShield(size: 108, reducedMotion: motion.isReduced),
+                    const ScanningLineOverlay(),
+                  ],
+                ),
+              ),
               const SizedBox(height: 24),
               const LinearProgressIndicator(
                 backgroundColor: AppColors.cardBg,

@@ -12,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/cyber_3d_visuals.dart';
 import '../../core/widgets/pg_widgets.dart';
 import 'permission_state.dart';
 import 'privacy_live_island.dart';
@@ -350,7 +351,8 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
                     fit: StackFit.expand,
                     children: [
                       CameraPreview(_cameraCtrl!),
-                      Positioned(
+                      const ScanningLineOverlay(),
+                      const Positioned(
                         top: 12,
                         left: 12,
                         child: PgBadge(text: 'LIVE PREVIEW', color: AppColors.electricEmerald),
@@ -399,6 +401,8 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
               ),
             ],
           ] else ...[
+            const Center(child: CameraLens3D(size: 118)),
+            const SizedBox(height: 16),
             if (_error != null) ...[
               PremiumGlassCard(
                 glowColor: AppColors.error,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/motion/motion_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/animated_shield.dart';
+import '../../core/widgets/cyber_3d_visuals.dart';
 import '../../core/widgets/pg_widgets.dart';
 import '../device_privacy/privacy_live_island.dart';
 import '../providers/app_providers.dart';
@@ -99,9 +100,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               const SizedBox(height: 16),
               PgStaggerIn(
                 index: 0,
-                child: PgCard(
-                  selected: true,
-                  child: Column(
+                child: TiltCard3D(
+                  child: GlowPulse(
+                    color: AppColors.electricEmerald,
+                    child: PgCard(
+                      selected: true,
+                      child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
@@ -134,6 +138,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                         onPressed: () => context.push('/assessment/intro'),
                       ),
                     ],
+                  ),
+                ),
                   ),
                 ),
               ),
