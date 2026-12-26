@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:privacyguard_ai/core/router/app_router.dart';
 import 'package:privacyguard_ai/main.dart';
 
 void main() {
@@ -7,5 +9,26 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: PrivacyGuardApp()));
     expect(find.text('INTELLIGENT PRIVACY PROTECTION'), findsOneWidget);
     await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Create Account button opens RegisterScreen', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(routerConfig: appRouter),
+      ),
+    );
+    appRouter.go('/login');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+
+    final createBtn = find.text('Create Account');
+    expect(createBtn, findsOneWidget);
+    await tester.ensureVisible(createBtn);
+    await tester.tap(createBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Register & Review Consent'), findsOneWidget);
+    expect(find.text('Confirm Password'), findsOneWidget);
   });
 }

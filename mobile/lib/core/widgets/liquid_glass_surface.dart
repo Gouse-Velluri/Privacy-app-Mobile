@@ -184,24 +184,24 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
       scale: _pressed && enabled ? 0.968 : 1.0,
       duration: const Duration(milliseconds: 130),
       curve: Curves.easeOutCubic,
-      child: WaterRippleTap(
-        onTap: enabled
-            ? () {
-                HapticFeedback.lightImpact();
-                widget.onPressed!();
-              }
-            : null,
-        child: GestureDetector(
-          onTapDown: (_) {
-            if (enabled && mounted) setState(() => _pressed = true);
-          },
-          onTapUp: (_) {
-            if (mounted) setState(() => _pressed = false);
-          },
-          onTapCancel: () {
-            if (mounted) setState(() => _pressed = false);
-          },
-        child: AnimatedContainer(
+      child: Listener(
+        onPointerDown: (_) {
+          if (enabled && mounted) setState(() => _pressed = true);
+        },
+        onPointerUp: (_) {
+          if (mounted) setState(() => _pressed = false);
+        },
+        onPointerCancel: (_) {
+          if (mounted) setState(() => _pressed = false);
+        },
+        child: WaterRippleTap(
+          onTap: enabled
+              ? () {
+                  HapticFeedback.lightImpact();
+                  widget.onPressed!();
+                }
+              : null,
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           height: 54,
           width: double.infinity,
@@ -272,7 +272,7 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
           ),
         ),
       ),
-        ),
+    ),
     );
   }
 }

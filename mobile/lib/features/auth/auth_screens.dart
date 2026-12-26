@@ -55,6 +55,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> with SingleTickerPr
       }
     });
     await Future.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
     final restored = await ref.read(authProvider.notifier).tryRestoreSession();
     await Future.delayed(const Duration(milliseconds: 1600));
     if (!mounted) return;
@@ -435,7 +436,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       LiquidGlassButton(
                         label: 'Create Account',
                         primary: false,
-                        onPressed: () => context.go('/register'),
+                        onPressed: () => context.push('/register'),
                       ),
                     ],
                   ),
@@ -523,11 +524,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  final _confirmPassCtrl = TextEditingController();
   bool _obscure = true;
+  String? _localError;
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _emailCtrl.dispose();
+    _passCtrl.dispose();
+    _confirmPassCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authProvider);
+    final displayError = _localError ?? auth.error;
     return Scaffold(
       appBar: const CustomAppBar(title: 'Create Account'),
       body: Center(
@@ -536,8 +549,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
           child: Column(
             children: [
-              const LiquidGlassSphere(size: 96, showShield: true),
-              const SizedBox(height: 16),
+              const LiquidGlassSphere(size: 88, showShield: true),
+              const SizedBox(height: 14),
               LiquidGlassContainer(
                 child: Column(
                   children: [
@@ -546,14 +559,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       label: 'Display Name',
                       icon: Icons.person_outline_rounded,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     LiquidGlassTextField(
                       controller: _emailCtrl,
                       label: 'Email Address',
                       icon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 12),
                     LiquidGlassTextField(
                       controller: _passCtrl,
                       label: 'Password (min 8 chars)',
@@ -568,15 +581,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
-                    if (auth.error != null) ...[
+                    const SizedBox(height: 12),
+                    LiquidGlassTextField(
+                      controller: _confirmPassCtrl,
+                      label: 'Confirm Password',
+                      icon: Icons.lock_reset_rounded,
+                      obscureText: _obscure,
+                    ),
+                    if (displayError != null) ...[
                       const SizedBox(height: 12),
-                      Text(auth.error!, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w500)),
+                      Text(displayError, style: const TextStyle(color: AppColors.error, fontWeight: FontWeight.w500)),
                     ],
                     const SizedBox(height: 20),
                     LiquidGlassButton(
                       label: 'Register & Review Consent',
                       loading: auth.loading,
                       onPressed: () async {
+                        setState(() => _localError = null);
+                        if (_passCtrl.text != _confirmPassCtrl.text) {
+                          setState(() => _localError = 'Passwords do not match.');
+                          return;
+                        }
                         final ok = await ref.read(authProvider.notifier).register(
                               email: _emailCtrl.text.trim(),
                               password: _passCtrl.text,
