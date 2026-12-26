@@ -227,6 +227,9 @@ class CameraAccessScreen extends ConsumerStatefulWidget {
 
 class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
   CameraController? _cameraCtrl;
+  List<CameraDescription> _cameras = [];
+  int _cameraIndex = 0;
+  String _mode = 'Photo'; // Photo | Video | Scan
   bool _previewActive = false;
   bool _capturing = false;
   List<String> _savedPhotos = [];
@@ -276,12 +279,16 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
       return;
     }
     try {
-      final cameras = await availableCameras();
-      if (cameras.isEmpty) {
+      _cameras = await availableCameras();
+      if (_cameras.isEmpty) {
         setState(() => _error = 'No camera hardware found on this device.');
         return;
       }
-      final ctrl = CameraController(cameras.first, ResolutionPreset.medium, enableAudio: false);
+      final ctrl = CameraController(
+        _cameras[_cameraIndex % _cameras.length],
+        ResolutionPreset.medium,
+        enableAudio: false,
+      );
       await ctrl.initialize();
       if (!mounted) {
         await ctrl.dispose();
@@ -300,6 +307,15 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
     } catch (e) {
       setState(() => _error = 'Unable to start camera: $e');
     }
+  }
+
+  Future<void> _flipCamera() async {
+    if (_cameras.length < 2) return;
+    HapticFeedback.selectionClick();
+    _cameraIndex = (_cameraIndex + 1) % _cameras.length;
+    await _cameraCtrl?.dispose();
+    _cameraCtrl = null;
+    await _startCamera();
   }
 
   Future<void> _stopCamera() async {
@@ -354,85 +370,235 @@ class _CameraAccessScreenState extends ConsumerState<CameraAccessScreen> {
         children: [
           const PrivacyLiveIsland(),
           const SizedBox(height: 16),
-          if (_previewActive && _cameraCtrl != null && _cameraCtrl!.value.isInitialized) ...[
-            ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.electricEmerald, width: 2),
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: AspectRatio(
-                  aspectRatio: _cameraCtrl!.value.aspectRatio,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CameraPreview(_cameraCtrl!),
-                      const ScanningLineOverlay(),
-                      const Positioned(
-                        top: 12,
-                        left: 12,
-                        child: PgBadge(text: 'LIVE PREVIEW', color: AppColors.electricEmerald),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: _capture,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 68,
-                    height: 68,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: AppColors.emeraldLimeGradient,
-                      boxShadow: AppTheme.emeraldGlowShadow(opacity: 0.45),
-                    ),
-                    child: Icon(
-                      _capturing ? Icons.hourglass_top_rounded : Icons.camera_rounded,
-                      color: AppColors.deepBlack,
-                      size: 30,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                NeonIconButton(
-                  icon: Icons.stop_rounded,
-                  color: AppColors.error,
-                  tooltip: 'Stop Camera Preview',
-                  onPressed: _stopCamera,
+          // Apple Liquid Glass Camera Panel (matches reference layout)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E222A).withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.22), width: 1.1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 24,
+                  offset: const Offset(0, 12),
                 ),
               ],
             ),
-          ] else ...[
-            const Center(child: CameraLens3D(size: 118)),
-            const SizedBox(height: 16),
-            if (_error != null) ...[
-              PremiumGlassCard(
-                glowColor: AppColors.error,
-                child: Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
-              ),
-              const SizedBox(height: 14),
-            ],
-            PgPrimaryButton(
-              label: 'Start Camera & Capture Photo',
-              icon: Icons.videocam_rounded,
-              onPressed: _startCamera,
+            child: Column(
+              children: [
+                // Top Glass Header Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                          ),
+                          child: const Icon(Icons.camera_alt_outlined, color: Colors.white, size: 16),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Camera',
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: perm.camera.isGranted ? AppColors.privacyGreen : AppColors.mistGrey,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            perm.camera.isGranted ? 'Permission Granted' : _statusLabel(perm.camera),
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                // Main Row: Rounded Viewfinder with Corner Brackets + Right Mode Pills
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: AspectRatio(
+                          aspectRatio: 1.35,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              if (_previewActive && _cameraCtrl != null && _cameraCtrl!.value.isInitialized)
+                                CameraPreview(_cameraCtrl!)
+                              else
+                                Container(
+                                  color: const Color(0xFF14171D),
+                                  child: const Center(child: CameraLens3D(size: 76)),
+                                ),
+                              // Clean white corner brackets (matches reference)
+                              const IgnorePointer(child: CustomPaint(painter: _CornerBracketsPainter())),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        children: [
+                          for (final entry in [
+                            ('Photo', Icons.camera_alt_outlined),
+                            ('Video', Icons.videocam_outlined),
+                            ('Scan', Icons.qr_code_scanner_rounded),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: GestureDetector(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  setState(() => _mode = entry.$1);
+                                },
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    color: _mode == entry.$1
+                                        ? AppColors.privacyGreen.withValues(alpha: 0.72)
+                                        : Colors.white.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: _mode == entry.$1
+                                          ? Colors.white.withValues(alpha: 0.45)
+                                          : Colors.white.withValues(alpha: 0.14),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(entry.$2, color: Colors.white, size: 15),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          entry.$1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Bottom Controls: Gallery | Double-Ring White Shutter | Flip Camera
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    GestureDetector(
+                      onTap: _previewActive ? _stopCamera : null,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.08),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                        ),
+                        child: Icon(
+                          _previewActive ? Icons.close_rounded : Icons.photo_outlined,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _previewActive ? _capture : _startCamera,
+                      child: Container(
+                        width: 68,
+                        height: 68,
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2.2),
+                        ),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                          ),
+                          child: _capturing
+                              ? const Padding(
+                                  padding: EdgeInsets.all(14),
+                                  child: CircularProgressIndicator(strokeWidth: 2.2, color: Color(0xFF17191E)),
+                                )
+                              : null,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: _previewActive ? _flipCamera : _startCamera,
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.08),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                        ),
+                        child: const Icon(Icons.sync_rounded, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            if (perm.camera.isPermanentlyDenied) ...[
-              const SizedBox(height: 10),
-              PgSecondaryButton(
-                label: 'Open OS Settings',
-                icon: Icons.settings_rounded,
-                onPressed: () => notifier.openOsSettings(),
-              ),
-            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            PremiumGlassCard(
+              child: Text(_error!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+            ),
+          ],
+          if (perm.camera.isPermanentlyDenied) ...[
+            const SizedBox(height: 10),
+            PgSecondaryButton(
+              label: 'Open OS Settings',
+              icon: Icons.settings_rounded,
+              onPressed: () => notifier.openOsSettings(),
+            ),
           ],
           const SizedBox(height: 22),
           Text(
@@ -983,4 +1149,37 @@ class _WavePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WavePainter old) => old.active != active || old.phase != phase;
+}
+
+class _CornerBracketsPainter extends CustomPainter {
+  const _CornerBracketsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = Colors.white.withValues(alpha: 0.90)
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    const len = 18.0;
+    const pad = 12.0;
+    final w = size.width;
+    final h = size.height;
+
+    // Top-left
+    canvas.drawLine(const Offset(pad, pad), const Offset(pad + len, pad), p);
+    canvas.drawLine(const Offset(pad, pad), const Offset(pad, pad + len), p);
+    // Top-right
+    canvas.drawLine(Offset(w - pad - len, pad), Offset(w - pad, pad), p);
+    canvas.drawLine(Offset(w - pad, pad), Offset(w - pad, pad + len), p);
+    // Bottom-left
+    canvas.drawLine(Offset(pad, h - pad - len), Offset(pad, h - pad), p);
+    canvas.drawLine(Offset(pad, h - pad), Offset(pad + len, h - pad), p);
+    // Bottom-right
+    canvas.drawLine(Offset(w - pad - len, h - pad), Offset(w - pad, h - pad), p);
+    canvas.drawLine(Offset(w - pad, h - pad - len), Offset(w - pad, h - pad), p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CornerBracketsPainter old) => false;
 }

@@ -1,9 +1,7 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/config/app_config.dart';
-import 'core/motion/motion_config.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -36,7 +34,7 @@ class PrivacyGuardApp extends ConsumerWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
         home: Scaffold(
-          backgroundColor: AppColors.deepBlack,
+          backgroundColor: AppColors.deepCharcoal,
           body: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -53,7 +51,7 @@ class PrivacyGuardApp extends ConsumerWidget {
                   Text(
                     configError!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.metallicSilver),
+                    style: const TextStyle(color: AppColors.mistGrey),
                   ),
                 ],
               ),
@@ -71,40 +69,20 @@ class PrivacyGuardApp extends ConsumerWidget {
       themeMode: themeMode,
       routerConfig: appRouter,
       builder: (context, child) {
-        return _CyberBackdrop(child: child);
+        return _LiquidGlassBackdrop(child: child);
       },
     );
   }
 }
 
-class _CyberBackdrop extends ConsumerStatefulWidget {
+/// Refined Apple-inspired architectural studio backdrop (zero neon / zero glare).
+class _LiquidGlassBackdrop extends StatelessWidget {
   final Widget? child;
-  const _CyberBackdrop({this.child});
-
-  @override
-  ConsumerState<_CyberBackdrop> createState() => _CyberBackdropState();
-}
-
-class _CyberBackdropState extends ConsumerState<_CyberBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
+  const _LiquidGlassBackdrop({this.child});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final motion = effectiveMotionConfig(context, ref);
-
     return Stack(
       children: [
         Container(
@@ -113,59 +91,53 @@ class _CyberBackdropState extends ConsumerState<_CyberBackdrop> with SingleTicke
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isDark
-                  ? const [Color(0xFF090B10), Color(0xFF0D1119), Color(0xFF090B10)]
-                  : const [Color(0xFFF4F7FB), Color(0xFFE8F5F1), Color(0xFFF3EEFF)],
+                  ? const [Color(0xFF1A1D24), Color(0xFF14161B), Color(0xFF1C2028)]
+                  : const [Color(0xFFF7F8FA), Color(0xFFEEF3FA), Color(0xFFF3EFF9)],
             ),
           ),
         ),
-        if (!motion.isReduced)
-          RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _ctrl,
-              builder: (context, _) {
-                final t = _ctrl.value * 2 * math.pi;
-                return Stack(
-                  children: [
-                    Positioned(
-                      top: -70 + math.sin(t) * 20,
-                      right: -50 + math.cos(t) * 18,
-                      child: Container(
-                        width: 240,
-                        height: 240,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              AppColors.electricEmerald.withValues(alpha: isDark ? 0.14 : 0.18),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: -60 + math.cos(t) * 20,
-                      left: -50 + math.sin(t) * 20,
-                      child: Container(
-                        width: 260,
-                        height: 260,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              AppColors.electricPurple.withValues(alpha: isDark ? 0.14 : 0.16),
-                              Colors.transparent,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+        // Subtle ambient architectural light reflection
+        Positioned(
+          top: -80,
+          right: -60,
+          child: IgnorePointer(
+            child: Container(
+              width: 280,
+              height: 280,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    (isDark ? const Color(0xFF4A5365) : AppColors.softBlue)
+                        .withValues(alpha: isDark ? 0.28 : 0.65),
+                    Colors.transparent,
                   ],
-                );
-              },
+                ),
+              ),
             ),
           ),
-        if (widget.child != null) widget.child!,
+        ),
+        Positioned(
+          bottom: -80,
+          left: -60,
+          child: IgnorePointer(
+            child: Container(
+              width: 260,
+              height: 260,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    (isDark ? const Color(0xFF3E4554) : AppColors.mutedLavender)
+                        .withValues(alpha: isDark ? 0.22 : 0.65),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (child != null) child!,
       ],
     );
   }

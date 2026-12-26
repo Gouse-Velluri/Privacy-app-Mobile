@@ -1,76 +1,91 @@
 import 'package:flutter/material.dart';
 
-/// PrivacyGuard AI — Award-Winning Cybersecurity & AI Analytics Palette
-/// Deep Black (#090B10) × Dark Charcoal (#12151D) × Electric Emerald (#00E5A8) × Neon Lime (#D5FF63) × Electric Purple (#A78BFA)
+/// PrivacyGuard AI — Apple-Inspired Liquid Glass Design System
+/// Pure White, Soft White, Silver, Graphite, Deep Charcoal, Mist Grey,
+/// Soft Blue, Muted Lavender & Restrained Sage Green (No Neon / No Cyberpunk)
 class AppColors {
   AppColors._();
 
-  // Core Futuristic Cybersecurity Palette
-  static const Color deepBlack = Color(0xFF090B10);
-  static const Color darkCharcoal = Color(0xFF12151D);
-  static const Color surfaceElevated = Color(0xFF181C27);
-  static const Color electricEmerald = Color(0xFF00E5A8);
-  static const Color neonLime = Color(0xFFD5FF63);
-  static const Color electricPurple = Color(0xFFA78BFA);
-  static const Color softLavender = Color(0xFFC4B5FD);
+  // Primary Apple Liquid Glass Palette
+  static const Color pureWhite = Color(0xFFFFFFFF);
+  static const Color softWhite = Color(0xFFF7F8FA);
+  static const Color silver = Color(0xFFE6E8EC);
+  static const Color graphite = Color(0xFF343840);
+  static const Color deepCharcoal = Color(0xFF17191E);
+  static const Color mistGrey = Color(0xFFADB3BD);
+  static const Color softBlue = Color(0xFFDCEBFA);
+  static const Color mutedLavender = Color(0xFFEAE4F6);
 
-  // Brand Accents (aliased for seamless compatibility across all modules)
-  static const Color electricLavender = electricPurple;
-  static const Color lightLavender = electricEmerald;
-  static const Color deepLavender = Color(0xFF7C3AED);
-  static const Color lemonYellow = neonLime;
-  static const Color lemonSoft = Color(0xFFE9FF9E);
-  static const Color pinkAccent = neonLime;
-  static const Color lavenderGlow = electricEmerald;
+  // Restrained Semantic Colors
+  static const Color privacyGreen = Color(0xFF4B9E82); // muted sage/emerald pill (matches reference)
+  static const Color privacyAmber = Color(0xFFC28E4C);
+  static const Color privacyRed = Color(0xFFC45B5B);
+  static const Color accentBlue = Color(0xFF4A78B8);
+
+  // Backward-compatible aliases (all refined — zero neon)
+  static const Color deepBlack = deepCharcoal;
+  static const Color darkCharcoal = Color(0xFF22252C);
+  static const Color surfaceElevated = Color(0xFF2B2F38);
+  static const Color electricEmerald = privacyGreen;
+  static const Color neonLime = privacyGreen;
+  static const Color electricPurple = Color(0xFF7B7294);
+  static const Color softLavender = mutedLavender;
+  static const Color electricLavender = accentBlue;
+  static const Color lightLavender = privacyGreen;
+  static const Color deepLavender = graphite;
+  static const Color lemonYellow = mutedLavender;
+  static const Color lemonSoft = softBlue;
+  static const Color pinkAccent = privacyGreen;
+  static const Color lavenderGlow = softBlue;
 
   // Surfaces
-  static const Color primaryBg = deepBlack;
-  static const Color secondaryBg = darkCharcoal;
-  static const Color cardBg = darkCharcoal;
-  static const Color elevatedCard = surfaceElevated;
+  static const Color primaryBg = deepCharcoal;
+  static const Color secondaryBg = Color(0xFF22252C);
+  static const Color cardBg = Color(0xFF22252C);
+  static const Color elevatedCard = Color(0xFF2B2F38);
 
   // Typography
-  static const Color primaryText = Color(0xFFF8FAFC);
-  static const Color metallicSilver = Color(0xFFCBD5E1);
-  static const Color lightSilver = Color(0xFFE2E8F0);
-  static const Color mutedSilver = Color(0xFF94A3B8);
-  static const Color border = Color(0x26FFFFFF); // subtle transparent white
-  static const Color borderVariant = Color(0x4D00E5A8); // emerald glass border
+  static const Color primaryText = Color(0xFFF5F6F8);
+  static const Color metallicSilver = Color(0xFFD1D5DC);
+  static const Color lightSilver = Color(0xFFE6E8EC);
+  static const Color mutedSilver = mistGrey;
+  static const Color border = Color(0x28FFFFFF); // crisp glass hairline
+  static const Color borderVariant = Color(0x3DFFFFFF);
 
   // Semantic Status
-  static const Color success = electricEmerald;
-  static const Color warning = neonLime;
-  static const Color error = Color(0xFFFF5A79);
+  static const Color success = privacyGreen;
+  static const Color warning = privacyAmber;
+  static const Color error = privacyRed;
 
-  // Gradients
+  // Refined Liquid Glass Gradients (subtle, natural light transmission)
   static const LinearGradient lavenderGradient = LinearGradient(
-    colors: [electricEmerald, electricPurple],
+    colors: [Color(0xFF3E4552), Color(0xFF2C313B)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient emeraldLimeGradient = LinearGradient(
-    colors: [electricEmerald, neonLime],
+    colors: [Color(0xFF569E87), Color(0xFF3E7E6B)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient silverMetallicGradient = LinearGradient(
-    colors: [softLavender, electricPurple],
+    colors: [Color(0xFFF7F8FA), Color(0xFFDDE2E8)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient darkSurfaceGradient = LinearGradient(
-    colors: [Color(0xE612151D), Color(0xCC090B10)],
+    colors: [Color(0xD9252830), Color(0xCC1A1C22)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
-  // Light Theme Alternative Palette
-  static const Color lightBg = Color(0xFFF4F7FB);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightText = Color(0xFF0F172A);
-  static const Color lightMutedText = Color(0xFF475569);
-  static const Color lightBorder = Color(0xFFE2E8F0);
+  // Light Glass Theme Tokens
+  static const Color lightBg = softWhite;
+  static const Color lightSurface = pureWhite;
+  static const Color lightText = deepCharcoal;
+  static const Color lightMutedText = Color(0xFF6B7280);
+  static const Color lightBorder = Color(0xFFDDE1E7);
 }

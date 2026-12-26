@@ -43,8 +43,8 @@ class AppTheme {
   AppTheme._();
 
   static const double radiusSm = 14.0;
-  static const double radiusMd = 18.0;
-  static const double radiusLg = 22.0;
+  static const double radiusMd = 20.0;
+  static const double radiusLg = 26.0;
 
   static const double spaceXs = 4.0;
   static const double spaceSm = 8.0;
@@ -52,57 +52,58 @@ class AppTheme {
   static const double spaceLg = 24.0;
   static const double spaceXl = 32.0;
 
-  static List<BoxShadow> emeraldGlowShadow({double opacity = 0.28}) => [
+  /// Soft natural elevation shadow (no neon glow)
+  static List<BoxShadow> emeraldGlowShadow({double opacity = 0.14}) => [
         BoxShadow(
-          color: AppColors.electricEmerald.withValues(alpha: opacity),
-          blurRadius: 22,
+          color: Colors.black.withValues(alpha: opacity),
+          blurRadius: 18,
           spreadRadius: -4,
-          offset: const Offset(0, 6),
+          offset: const Offset(0, 8),
         ),
       ];
 
-  static List<BoxShadow> lavenderGlowShadow({double opacity = 0.28}) => [
+  static List<BoxShadow> lavenderGlowShadow({double opacity = 0.14}) => [
         BoxShadow(
-          color: AppColors.electricPurple.withValues(alpha: opacity),
-          blurRadius: 22,
+          color: Colors.black.withValues(alpha: opacity),
+          blurRadius: 18,
           spreadRadius: -4,
-          offset: const Offset(0, 6),
+          offset: const Offset(0, 8),
         ),
       ];
 
   static ThemeData get darkTheme {
-    final baseText = GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme);
+    final baseText = GoogleFonts.interTextTheme(ThemeData.dark().textTheme);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: Colors.transparent,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.electricEmerald,
-        secondary: AppColors.electricPurple,
-        tertiary: AppColors.neonLime,
+        primary: AppColors.privacyGreen,
+        secondary: AppColors.softBlue,
+        tertiary: AppColors.mutedLavender,
         surface: AppColors.darkCharcoal,
-        error: AppColors.error,
-        onPrimary: AppColors.deepBlack,
-        onSecondary: Colors.white,
+        error: AppColors.privacyRed,
+        onPrimary: AppColors.pureWhite,
+        onSecondary: AppColors.deepCharcoal,
         onSurface: AppColors.primaryText,
       ),
       textTheme: baseText.copyWith(
         headlineLarge: baseText.headlineLarge?.copyWith(
           color: AppColors.primaryText,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.6,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.5,
         ),
         headlineMedium: baseText.headlineMedium?.copyWith(
           color: AppColors.primaryText,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           letterSpacing: -0.3,
         ),
         titleLarge: baseText.titleLarge?.copyWith(
           color: AppColors.primaryText,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
         bodyLarge: baseText.bodyLarge?.copyWith(color: AppColors.primaryText),
-        bodyMedium: baseText.bodyMedium?.copyWith(color: AppColors.mutedSilver),
+        bodyMedium: baseText.bodyMedium?.copyWith(color: AppColors.mistGrey),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -115,14 +116,14 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLg),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: const BorderSide(color: AppColors.border, width: 0.9),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.darkCharcoal.withValues(alpha: 0.82),
-        labelStyle: const TextStyle(color: AppColors.mutedSilver),
-        hintStyle: const TextStyle(color: AppColors.mutedSilver),
+        fillColor: Colors.white.withValues(alpha: 0.06),
+        labelStyle: const TextStyle(color: AppColors.mistGrey),
+        hintStyle: const TextStyle(color: AppColors.mistGrey),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
           borderSide: const BorderSide(color: AppColors.border),
@@ -133,61 +134,61 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
-          borderSide: const BorderSide(color: AppColors.electricEmerald, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.pureWhite, width: 1.2),
         ),
       ),
     );
   }
 
   static ThemeData get lightTheme {
-    final baseText = GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme);
+    final baseText = GoogleFonts.interTextTheme(ThemeData.light().textTheme);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       scaffoldBackgroundColor: Colors.transparent,
       colorScheme: const ColorScheme.light(
-        primary: Color(0xFF009E73),
-        secondary: Color(0xFF7C3AED),
-        tertiary: Color(0xFF84CC16),
-        surface: AppColors.lightSurface,
-        error: AppColors.error,
-        onPrimary: Colors.white,
-        onSurface: AppColors.lightText,
+        primary: AppColors.graphite,
+        secondary: AppColors.softBlue,
+        tertiary: AppColors.mutedLavender,
+        surface: AppColors.pureWhite,
+        error: AppColors.privacyRed,
+        onPrimary: AppColors.pureWhite,
+        onSurface: AppColors.deepCharcoal,
       ),
       textTheme: baseText.copyWith(
         headlineLarge: baseText.headlineLarge?.copyWith(
-          color: AppColors.lightText,
-          fontWeight: FontWeight.w800,
+          color: AppColors.deepCharcoal,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
         ),
         headlineMedium: baseText.headlineMedium?.copyWith(
-          color: AppColors.lightText,
-          fontWeight: FontWeight.w700,
+          color: AppColors.deepCharcoal,
+          fontWeight: FontWeight.w600,
         ),
         titleLarge: baseText.titleLarge?.copyWith(
-          color: AppColors.lightText,
-          fontWeight: FontWeight.w700,
+          color: AppColors.deepCharcoal,
+          fontWeight: FontWeight.w600,
         ),
-        bodyLarge: baseText.bodyLarge?.copyWith(color: AppColors.lightText),
+        bodyLarge: baseText.bodyLarge?.copyWith(color: AppColors.deepCharcoal),
         bodyMedium: baseText.bodyMedium?.copyWith(color: AppColors.lightMutedText),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
-        foregroundColor: AppColors.lightText,
+        foregroundColor: AppColors.deepCharcoal,
         elevation: 0,
         centerTitle: true,
       ),
       cardTheme: CardThemeData(
-        color: AppColors.lightSurface,
+        color: AppColors.pureWhite,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusLg),
-          side: const BorderSide(color: AppColors.lightBorder, width: 1),
+          side: const BorderSide(color: AppColors.lightBorder, width: 0.9),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.90),
+        fillColor: Colors.white.withValues(alpha: 0.85),
         labelStyle: const TextStyle(color: AppColors.lightMutedText),
         hintStyle: const TextStyle(color: AppColors.lightMutedText),
         border: OutlineInputBorder(
@@ -200,7 +201,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radiusSm),
-          borderSide: const BorderSide(color: Color(0xFF009E73), width: 1.6),
+          borderSide: const BorderSide(color: AppColors.graphite, width: 1.3),
         ),
       ),
     );

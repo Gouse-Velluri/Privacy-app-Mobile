@@ -33,26 +33,26 @@ extension GuardianThemeX on GuardianTheme {
   String get label {
     switch (this) {
       case GuardianTheme.emerald:
-        return 'Emerald';
+        return 'Sage';
       case GuardianTheme.cyberBlue:
-        return 'Cyber Blue';
+        return 'Mist Blue';
       case GuardianTheme.purple:
-        return 'Purple';
+        return 'Lavender';
       case GuardianTheme.alertOrange:
-        return 'Orange';
+        return 'Titanium';
     }
   }
 
   Color get accent {
     switch (this) {
       case GuardianTheme.emerald:
-        return const Color(0xFF00F0A0);
+        return const Color(0xFF4B9E82);
       case GuardianTheme.cyberBlue:
-        return const Color(0xFF00C8FF);
+        return const Color(0xFF6B8FB8);
       case GuardianTheme.purple:
-        return const Color(0xFF9B5CFF);
+        return const Color(0xFF8B81A3);
       case GuardianTheme.alertOrange:
-        return const Color(0xFFFF8A26);
+        return const Color(0xFF9EA5B1);
     }
   }
 }

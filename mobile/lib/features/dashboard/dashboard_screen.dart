@@ -100,7 +100,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            PgBadge(text: 'LV.${g.level}', color: const Color(0xFFD5FF63)),
+                            PgBadge(text: 'LV.${g.level}', color: AppColors.softBlue),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -162,7 +162,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          PgBadge(text: '7 ML MODELS ACTIVE', color: const Color(0xFF00F0A0)),
+                          PgBadge(text: '7 ML MODELS ACTIVE', color: AppColors.privacyGreen),
                           Text(
                             'DRAG TO ROTATE 3D',
                             style: TextStyle(
@@ -219,10 +219,10 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 color: accent,
                 borderRadius: 14,
                 child: AnimatedGradientButton(
-                  label: 'START PRIVACY SCAN',
+                  label: 'START PRIVACY ASSESSMENT',
                   icon: Icons.radar_rounded,
-                  gradient: LinearGradient(
-                    colors: [accent, const Color(0xFFD5FF63)],
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF569E87), Color(0xFF3E7E6B)],
                   ),
                   onPressed: () => context.push('/assessment/intro'),
                 ),

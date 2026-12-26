@@ -142,6 +142,7 @@ class AssessmentFlowState {
   final Map<String, dynamic> answers;
   final String appNameLabel;
   final String appCategory;
+  final String selectedModelAlgorithm;
   final Map<String, dynamic>? latestPrediction;
   final List<Map<String, dynamic>> history;
   final List<Map<String, dynamic>> recommendations;
@@ -153,6 +154,7 @@ class AssessmentFlowState {
     this.answers = const {},
     this.appNameLabel = '',
     this.appCategory = 'Social',
+    this.selectedModelAlgorithm = 'XGBoost',
     this.latestPrediction,
     this.history = const [],
     this.recommendations = const [],
@@ -165,6 +167,7 @@ class AssessmentFlowState {
     Map<String, dynamic>? answers,
     String? appNameLabel,
     String? appCategory,
+    String? selectedModelAlgorithm,
     Map<String, dynamic>? latestPrediction,
     List<Map<String, dynamic>>? history,
     List<Map<String, dynamic>>? recommendations,
@@ -176,6 +179,7 @@ class AssessmentFlowState {
         answers: answers ?? this.answers,
         appNameLabel: appNameLabel ?? this.appNameLabel,
         appCategory: appCategory ?? this.appCategory,
+        selectedModelAlgorithm: selectedModelAlgorithm ?? this.selectedModelAlgorithm,
         latestPrediction: latestPrediction ?? this.latestPrediction,
         history: history ?? this.history,
         recommendations: recommendations ?? this.recommendations,
@@ -217,6 +221,10 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
     state = state.copyWith(appNameLabel: name, appCategory: category);
   }
 
+  void setModelAlgorithm(String algorithm) {
+    state = state.copyWith(selectedModelAlgorithm: algorithm);
+  }
+
   Future<Map<String, dynamic>?> submitAndPredict() async {
     state = state.copyWith(loading: true, error: null);
     try {
@@ -228,7 +236,10 @@ class AssessmentFlowNotifier extends StateNotifier<AssessmentFlowState> {
         'answers': state.answers,
       });
       final assessmentId = assessRes.data['assessment_id'];
-      final predRes = await _client.dio.post('/predictions', data: {'assessment_id': assessmentId});
+      final predRes = await _client.dio.post('/predictions', data: {
+        'assessment_id': assessmentId,
+        'model_algorithm': state.selectedModelAlgorithm,
+      });
       await _client.storage.delete(key: _draftKey);
       final pred = Map<String, dynamic>.from(predRes.data);
       final recs = List<Map<String, dynamic>>.from(pred['recommendations'] ?? []);

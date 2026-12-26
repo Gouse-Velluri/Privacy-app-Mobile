@@ -352,6 +352,56 @@ class AssessmentReviewScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          PgCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Select ML Model for Prediction',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'All 7 research models are active. Choose which algorithm computes your prediction.',
+                  style: TextStyle(color: AppColors.mistGrey, fontSize: 12),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: const [
+                    'XGBoost',
+                    'LightGBM',
+                    'RandomForest',
+                    'LogisticRegression',
+                    'DecisionTree',
+                    'KNN',
+                    'SVM',
+                  ].map((algo) {
+                    final selected = flow.selectedModelAlgorithm == algo;
+                    return ChoiceChip(
+                      label: Text(
+                        algo,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                          color: selected ? Colors.white : AppColors.mistGrey,
+                        ),
+                      ),
+                      selected: selected,
+                      selectedColor: AppColors.privacyGreen.withValues(alpha: 0.72),
+                      backgroundColor: Colors.white.withValues(alpha: 0.06),
+                      side: BorderSide(
+                        color: selected ? AppColors.privacyGreen : AppColors.border,
+                      ),
+                      onSelected: (_) => ref.read(assessmentProvider.notifier).setModelAlgorithm(algo),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           ...flow.answers.entries.map((e) => ListTile(
                 dense: true,
                 title: Text(e.key, style: const TextStyle(color: AppColors.lightLavender)),
@@ -359,7 +409,7 @@ class AssessmentReviewScreen extends ConsumerWidget {
               )),
           const SizedBox(height: 20),
           PgPrimaryButton(
-            label: 'Run ML Prediction & SHAP',
+            label: 'Run ${flow.selectedModelAlgorithm} & SHAP',
             icon: Icons.auto_awesome,
             onPressed: () => context.go('/assessment/loading'),
           ),
