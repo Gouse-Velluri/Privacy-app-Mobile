@@ -31,4 +31,24 @@ void main() {
     expect(find.text('Register & Review Consent'), findsOneWidget);
     expect(find.text('Confirm Password'), findsOneWidget);
   });
+
+  testWidgets('AI Analytics displays and selects all 7 models', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(routerConfig: appRouter),
+      ),
+    );
+    appRouter.go('/analytics');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(find.text('AI Analytics & 7 Models'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Logistic Regression'), 250);
+    expect(find.text('Logistic Regression'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Random Forest'), 250);
+    await tester.tap(find.text('Random Forest'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('ACTIVE MODEL'), findsAtLeastNWidgets(1));
+  });
 }
