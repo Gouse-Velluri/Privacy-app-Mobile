@@ -61,9 +61,29 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<bool> login(String email, String password) async {
+    if (email.trim().isEmpty || !email.contains('@')) {
+      state = state.copyWith(error: 'Please enter a valid email address.');
+      return false;
+    }
+    if (password.isEmpty) {
+      state = state.copyWith(error: 'Please enter your password.');
+      return false;
+    }
     state = state.copyWith(loading: true, error: null);
     try {
-      final res = await _client.dio.post('/auth/login', data: {'email': email, 'password': password});
+      dynamic res;
+      try {
+        res = await _client.dio.post('/auth/login', data: {'email': email.trim(), 'password': password});
+      } catch (e) {
+        final is502 = e.toString().contains('502') || e.toString().contains('503');
+        if (is502) {
+          try { await _client.dio.get('/health/live'); } catch (_) {}
+          await Future.delayed(const Duration(seconds: 2));
+          res = await _client.dio.post('/auth/login', data: {'email': email.trim(), 'password': password});
+        } else {
+          rethrow;
+        }
+      }
       await _client.saveTokens(res.data['access_token'], res.data['refresh_token']);
       final consent = await _client.dio.get('/privacy/consent');
       state = state.copyWith(
@@ -95,13 +115,43 @@ class AuthNotifier extends StateNotifier<AuthState> {
     required String password,
     required String displayName,
   }) async {
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanName = displayName.trim();
+    if (cleanName.isEmpty) {
+      state = state.copyWith(error: 'Display name is required.');
+      return false;
+    }
+    if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
+      state = state.copyWith(error: 'Please enter a valid email address.');
+      return false;
+    }
+    if (password.length < 8) {
+      state = state.copyWith(error: 'Password must be at least 8 characters long.');
+      return false;
+    }
     state = state.copyWith(loading: true, error: null);
     try {
-      final res = await _client.dio.post('/auth/register', data: {
-        'email': email,
-        'password': password,
-        'display_name': displayName,
-      });
+      dynamic res;
+      try {
+        res = await _client.dio.post('/auth/register', data: {
+          'email': cleanEmail,
+          'password': password,
+          'display_name': cleanName,
+        });
+      } catch (e) {
+        final is502 = e.toString().contains('502') || e.toString().contains('503');
+        if (is502) {
+          try { await _client.dio.get('/health/live'); } catch (_) {}
+          await Future.delayed(const Duration(seconds: 2));
+          res = await _client.dio.post('/auth/register', data: {
+            'email': cleanEmail,
+            'password': password,
+            'display_name': cleanName,
+          });
+        } else {
+          rethrow;
+        }
+      }
       await _client.saveTokens(res.data['access_token'], res.data['refresh_token']);
       final consent = await _client.dio.get('/privacy/consent');
       state = state.copyWith(
@@ -111,8 +161,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         loading: false,
       );
       _ref.read(liveNotificationProvider.notifier).emit(
-            title: 'Welcome back',
-            detail: 'Signed in as ${res.data['user']?['display_name'] ?? email}',
+            title: 'Account created',
+            detail: 'Welcome, $cleanName',
             type: LiveEventType.authSuccess,
           );
       return true;
@@ -120,7 +170,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
       final msg = ApiErrorMapper.friendlyMessage(e);
       state = state.copyWith(loading: false, error: msg);
       _ref.read(liveNotificationProvider.notifier).emit(
-            title: 'Authentication issue',
+            title: 'Registration issue',
             detail: msg,
             type: LiveEventType.authError,
           );

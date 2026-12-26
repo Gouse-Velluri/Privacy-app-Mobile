@@ -208,27 +208,17 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(27),
             gradient: widget.primary
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [
-                            Colors.white.withValues(alpha: _pressed ? 0.92 : 0.86),
-                            AppColors.softBlue.withValues(alpha: 0.78),
-                          ]
-                        : [
-                            AppColors.deepCharcoal,
-                            AppColors.graphite,
-                          ],
-                  )
+                ? AppColors.lavenderGradient
                 : LinearGradient(
                     colors: [
-                      Colors.white.withValues(alpha: isDark ? 0.14 : 0.65),
-                      Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
+                      Colors.white.withValues(alpha: isDark ? 0.14 : 0.85),
+                      Colors.white.withValues(alpha: isDark ? 0.06 : 0.65),
                     ],
                   ),
             border: Border.all(
-              color: Colors.white.withValues(alpha: isDark ? 0.42 : 0.85),
+              color: widget.primary
+                  ? AppColors.skyBlue.withValues(alpha: 0.65)
+                  : AppColors.border,
               width: 1.0,
             ),
             boxShadow: widget.primary
@@ -261,8 +251,8 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
                           widget.icon,
                           size: 18,
                           color: widget.primary
-                              ? (isDark ? AppColors.deepCharcoal : Colors.white)
-                              : (isDark ? Colors.white : AppColors.deepCharcoal),
+                              ? Colors.white
+                              : (isDark ? Colors.white : AppColors.navy),
                         ),
                         const SizedBox(width: 8),
                       ],
@@ -273,8 +263,8 @@ class _LiquidGlassButtonState extends State<LiquidGlassButton> {
                           fontWeight: FontWeight.w600,
                           letterSpacing: -0.1,
                           color: widget.primary
-                              ? (isDark ? AppColors.deepCharcoal : Colors.white)
-                              : (isDark ? Colors.white : AppColors.deepCharcoal),
+                              ? Colors.white
+                              : (isDark ? Colors.white : AppColors.navy),
                         ),
                       ),
                     ],

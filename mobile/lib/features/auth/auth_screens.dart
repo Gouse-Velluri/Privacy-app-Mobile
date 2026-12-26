@@ -523,6 +523,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
+  bool _obscure = true;
 
   @override
   Widget build(BuildContext context) {
@@ -535,8 +536,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
           child: Column(
             children: [
-              const LiquidGlassSphere(size: 112, showShield: true),
-              const SizedBox(height: 18),
+              const LiquidGlassSphere(size: 96, showShield: true),
+              const SizedBox(height: 16),
               LiquidGlassContainer(
                 child: Column(
                   children: [
@@ -557,7 +558,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       controller: _passCtrl,
                       label: 'Password (min 8 chars)',
                       icon: Icons.lock_outline_rounded,
-                      obscureText: true,
+                      obscureText: _obscure,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          size: 19,
+                          color: AppColors.navy,
+                        ),
+                        onPressed: () => setState(() => _obscure = !_obscure),
+                      ),
                     ),
                     if (auth.error != null) ...[
                       const SizedBox(height: 12),

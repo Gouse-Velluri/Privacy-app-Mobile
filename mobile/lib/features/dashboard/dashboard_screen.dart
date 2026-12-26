@@ -5,7 +5,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/liquid_glass_sphere.dart';
 import '../../core/widgets/liquid_glass_surface.dart';
 import '../../core/widgets/pg_widgets.dart';
-import '../device_privacy/privacy_live_island.dart';
 import '../providers/app_providers.dart';
 
 /// Pure iOS-Inspired Liquid Glass Enterprise Home Dashboard (No 3D models / No gaming HUD)
@@ -118,11 +117,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               ),
               const SizedBox(height: 16),
 
-              // 2. In-App Liquid Glass Dynamic Island
-              const PrivacyLiveIsland(),
-              const SizedBox(height: 16),
-
-              // 3. Hero Privacy Assessment Liquid Glass Card (No 3D models)
+              // 2. Hero Privacy Assessment Frosted Blue-White Card
               PgStaggerIn(
                 index: 0,
                 child: LiquidGlassContainer(

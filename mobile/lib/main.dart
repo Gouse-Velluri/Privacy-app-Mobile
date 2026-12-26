@@ -48,13 +48,13 @@ class PrivacyGuardApp extends ConsumerWidget {
                   const SizedBox(height: 16),
                   const Text(
                     'App Configuration Error',
-                    style: TextStyle(color: AppColors.deepCharcoal, fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: AppColors.navy, fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     configError!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.lightMutedText),
+                    style: const TextStyle(color: AppColors.mistGrey),
                   ),
                 ],
               ),
@@ -109,6 +109,7 @@ class _LiquidWaterShellState extends ConsumerState<_LiquidWaterShell>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduced = MotionAccessibility.isReduced(context, ref);
+    final mq = MediaQuery.of(context);
 
     return Stack(
       children: [
@@ -125,12 +126,28 @@ class _LiquidWaterShellState extends ConsumerState<_LiquidWaterShell>
             ),
           ),
         ),
-        if (widget.child != null) widget.child!,
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 6,
-          left: 0,
-          right: 0,
-          child: const Center(child: GlobalDynamicIslandOverlay()),
+        // Non-overlapping top Dynamic Island bar respecting OnePlus 13R display cutout
+        Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.only(
+                top: mq.padding.top > 0 ? mq.padding.top + 4 : 8,
+                bottom: 6,
+                left: 16,
+                right: 16,
+              ),
+              child: const Center(child: GlobalDynamicIslandOverlay()),
+            ),
+            if (widget.child != null)
+              Expanded(
+                child: MediaQuery.removePadding(
+                  context: context,
+                  removeTop: true,
+                  child: widget.child!,
+                ),
+              ),
+          ],
         ),
       ],
     );

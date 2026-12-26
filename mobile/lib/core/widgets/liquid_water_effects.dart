@@ -149,8 +149,8 @@ class LiquidBackgroundPainter extends CustomPainter {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: isDark
-            ? const [Color(0xFF17191E), Color(0xFF1D2129), Color(0xFF15181E)]
-            : const [Color(0xFFFFFFFF), Color(0xFFF7F8FA), Color(0xFFEAF2FA), Color(0xFFFFFFFF)],
+            ? const [Color(0xFF0B2545), Color(0xFF13315C), Color(0xFF0B2545)]
+            : const [Color(0xFFF8FAFC), Color(0xFFE0F2FE), Color(0xFFF0F9FF), Color(0xFFF8FAFC)],
       ).createShader(rect);
     canvas.drawRect(rect, bgPaint);
 
@@ -174,8 +174,8 @@ class LiquidBackgroundPainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: isDark
-              ? const [Color(0x186B8FB8), Color(0x22343840), Color(0x0AFFFFFF)]
-              : const [Color(0x22A9C8E8), Color(0x44DCEBFA), Color(0x14EAE4F6)],
+              ? const [Color(0x2238BDF8), Color(0x222563EB), Color(0x0AFFFFFF)]
+              : const [Color(0x3338BDF8), Color(0x222563EB), Color(0x1AFACC15)],
         ).createShader(rect),
     );
 
