@@ -158,49 +158,59 @@ class _AnalyticsDashboardScreenState extends ConsumerState<AnalyticsDashboardScr
     final selectedMeta = _metaFor(selectedModel);
     final selectedMetrics = Map<String, dynamic>.from(selectedModel['metrics'] ?? {});
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: const Color(0xFF2563EB),
-          onRefresh: _load,
-          child: ListView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+    return PopScope(
+      canPop: Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/dashboard');
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Column(
             children: [
-              // 1. Top Back Button + Title
-              Row(
-                children: [
-                  _RoundedBackButton(
-                    onTap: () {
-                      if (Navigator.of(context).canPop()) {
-                        context.pop();
-                      } else {
-                        context.go('/dashboard');
-                      }
-                    },
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'AI Analytics & 7 Models',
-                      style: TextStyle(
-                        color: Color(0xFF0B2545),
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
+              // Pinned Top Back Button + Title (always visible while scrolling)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                child: Row(
+                  children: [
+                    _RoundedBackButton(
+                      onTap: () {
+                        if (Navigator.of(context).canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/dashboard');
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'AI Analytics & 7 Models',
+                        style: TextStyle(
+                          color: Color(0xFF0B2545),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
                       ),
                     ),
-                  ),
-                  if (_loading)
-                    const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
-                    ),
-                ],
+                    if (_loading)
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF2563EB)),
+                      ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
+              Expanded(
+                child: RefreshIndicator(
+                  color: const Color(0xFF2563EB),
+                  onRefresh: _load,
+                  child: ListView(
+                    physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+                    padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+                    children: [
 
               // 2. Seven-Algorithm ROC-AUC Comparison Chart
               Container(
@@ -535,8 +545,12 @@ class _AnalyticsDashboardScreenState extends ConsumerState<AnalyticsDashboardScr
             ],
           ),
         ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: const AnimatedBottomNavigation(currentIndex: 2),
       ),
-      bottomNavigationBar: const AnimatedBottomNavigation(currentIndex: 2),
     );
   }
 }
